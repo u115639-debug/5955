@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>自動化霧耕系統｜互動式監控與模擬儀表板</title>
+  <style>
+    :root {
+      --bg: #f4f7f5;
+      --card: #ffffff;
+      --text: #1c2822;
+      --muted: #5c6f65;
+      --border: #dde6e0;
+      --accent: #256d4a;
+      --accent-soft: #e6f2ec;
+      --warn: #c75c24;
+      --warn-soft: #fdf0e8;
+      --water: #2b7a9b;
+      --water-soft: #e7f4f9;
+      --shadow: 0 6px 20px rgba(28, 40, 34, 0.06);
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px 16px 48px;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .title-group h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .title-group p {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid #cce3d6;
+    }
+
+    .status-badge.warn {
+      background: var(--warn-soft);
+      color: var(--warn);
+      border-color: #f4d3be;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      animation: pulse 1.8s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    /* Controls Bar */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .segment-group {
+      display: inline-flex;
+      background: var(--bg);
+      padding: 4px;
+      border-radius: 10px;
+      gap: 4px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .seg-btn.active {
+      background: var(--card);
+      color: var(--text);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+    }
+
+    .mode-switch {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.9rem;
+    }
+
+    .toggle-label {
+      color: var(--muted);
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .toggle-label.active-text {
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 46px;
+      height: 26px;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #c5d1ca;
+      border-radius: 999px;
+      transition: 0.25s;
+    }
+
+    .slider::before {
+      position: absolute;
+      content: "";
+      height: 20px;
+      width: 20px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      border-radius: 50%;
+      transition: 0.25s;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.18);
+    }
+
+    input:checked + .slider {
+      background-color: var(--accent);
+    }
+
+    input:checked + .slider::before {
+      transform: translateX(20px);
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .kpi-label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .kpi-value {
+      font-size: 1.85rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .kpi-value span {
+      font-size: 1rem;
+      font-weight: 500;
+      color: var(--muted);
+      margin-left: 2px;
+    }
+
+    .kpi-sub {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    .kpi-sub.highlight {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .kpi-sub.alert {
+      color: var(--warn);
+      font-weight: 600;
+    }
+
+    /* Main Split Grid */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 780px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .card-desc {
+      font-size: 0.83rem;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+
+    /* SVG Chart */
+    .chart-wrap {
+      width: 100%;
+      overflow: hidden;
+    }
+
+    svg.chart {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .legend {
+      display: flex;
+      gap: 16px;
+      margin-top: 10px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-color {
+      width: 12px;
+      height: 3px;
+      border-radius: 2px;
+    }
+
+    /* Mist Chamber Simulation */
+    .chamber {
+      position: relative;
+      height: 150px;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #eff5f1 0%, #e1ece6 100%);
+      border: 1px dashed #b9cec2;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+
+    .chamber.misting {
+      background: linear-gradient(180deg, #e5f2f7 0%, #d4ebf4 100%);
+      border-color: #8cc2d9;
+    }
+
+    .mist-layer {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 25% 30%, rgba(43, 122, 155, 0.22) 0%, transparent 45%),
+        radial-gradient(circle at 75% 40%, rgba(43, 122, 155, 0.2) 0%, transparent 48%),
+        radial-gradient(circle at 50% 65%, rgba(43, 122, 155, 0.16) 0%, transparent 50%);
+      transition: opacity 0.4s ease;
+    }
+
+    .chamber.misting .mist-layer {
+      opacity: 1;
+      animation: floatMist 2.2s ease-in-out infinite alternate;
+    }
+
+    @keyframes floatMist {
+      from { transform: translateY(4px) scale(1); }
+      to { transform: translateY(-4px) scale(1.04); }
+    }
+
+    .chamber-status {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+    }
+
+    .chamber-status strong {
+      display: block;
+      font-size: 1.05rem;
+      margin-bottom: 4px;
+    }
+
+    .chamber-status span {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .sim-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-mist {
+      border: none;
+      background: var(--water);
+      color: #fff;
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 9px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+
+    .btn-mist:hover {
+      opacity: 0.9;
+    }
+
+    .countdown-text {
+      font-size: 0.85rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .note-box {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--bg);
+      font-size: 0.84rem;
+      color: var(--muted);
+      border-left: 3px solid var(--accent);
+    }
+
+    .note-box.warn {
+      background: var(--warn-soft);
+      color: #7c3814;
+      border-left-color: var(--warn);
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 28px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-group">
+        <h1>自動化霧耕系統｜監控與模擬儀表板</h1>
+        <p>基於後院實測數據（葉菜類・儲液 5L）之環境連動模擬</p>
+      </div>
+      <div id="systemBadge" class="status-badge">
+        <span class="dot"></span>
+        <span id="badgeText">運作正常</span>
+      </div>
+    </header>
+
+    <!-- Controls -->
+    <div class="controls">
+      <div class="segment-group" role="tablist" aria-label="時段切換">
+        <button class="seg-btn active" data-period="morning">早上 (26–30°C)</button>
+        <button class="seg-btn" data-period="noon">中午 (30–37°C)</button>
+        <button class="seg-btn" data-period="night">晚上 (&lt; 30°C)</button>
+      </div>
+
+      <div class="mode-switch">
+        <span id="labelFixed" class="toggle-label active-text">定時定量</span>
+        <label class="switch" title="切換控制模式">
+          <input type="checkbox" id="smartToggle" />
+          <span class="slider"></span>
+        </label>
+        <span id="labelSmart" class="toggle-label">環境連動</span>
+      </div>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="kpi-grid">
+      <div class="card">
+        <div class="kpi-label">環境溫度 <span>°C</span></div>
+        <div class="kpi-value" id="kpiTemp">28.2<span>°C</span></div>
+        <div class="kpi-sub" id="kpiTempRange">實測區間：26–30°C</div>
+      </div>
+
+      <div class="card">
+        <div class="kpi-label">相對濕度 <span>%</span></div>
+        <div class="kpi-value" id="kpiHum">85<span>%</span></div>
+        <div class="kpi-sub">實測區間：80–90%</div>
+      </div>
+
+      <div class="card">
+        <div class="kpi-label">噴霧週期設定</div>
+        <div class="kpi-value" id="kpiCycle" style="font-size: 1.45rem;">每 3 小時 / 2 分</div>
+        <div class="kpi-sub" id="kpiCycleNote">固定定時定量模式</div>
+      </div>
+
+      <div class="card">
+        <div class="kpi-label">蒸散壓力評估</div>
+        <div class="kpi-value" id="kpiStress" style="font-size: 1.45rem;">中低</div>
+        <div class="kpi-sub" id="kpiStressNote">根系含水穩定</div>
+      </div>
+    </div>
+
+    <!-- Main Split -->
+    <div class="main-grid">
+      <!-- Chart Card -->
+      <div class="card">
+        <div class="card-title">24 小時溫濕度變化趨勢（模擬曲線）</div>
+        <div class="card-desc">依據後院實測早／中／晚溫度區間與相對濕度繪製</div>
+        <div class="chart-wrap">
+          <svg class="chart" viewBox="0 0 540 210" aria-label="24小時溫濕度折線圖">
+            <!-- Grid lines -->
+            <line x1="40" y1="25" x2="520" y2="25" stroke="#e6ece8" stroke-width="1" />
+            <line x1="40" y1="70" x2="520" y2="70" stroke="#e6ece8" stroke-width="1" />
+            <line x1="40" y1="115" x2="520" y2="115" stroke="#e6ece8" stroke-width="1" />
+            <line x1="40" y1="160" x2="520" y2="160" stroke="#ccd6d0" stroke-width="1" />
+
+            <!-- Highlight active period band -->
+            <rect id="activeBand" x="120" y="25" width="120" height="135" fill="#256d4a" opacity="0.07" rx="4" />
+
+            <!-- 35°C Warning Line -->
+            <line x1="40" y1="52" x2="520" y2="52" stroke="#c75c24" stroke-width="1" stroke-dasharray="4 4" opacity="0.65" />
+            <text x="485" y="47" font-size="10" fill="#c75c24" text-anchor="end">35°C 警戒線</text>
+
+            <!-- Y labels -->
+            <text x="32" y="29" font-size="10" fill="#6f8077" text-anchor="end">40°C</text>
+            <text x="32" y="74" font-size="10" fill="#6f8077" text-anchor="end">33°C</text>
+            <text x="32" y="119" font-size="10" fill="#6f8077" text-anchor="end">27°C</text>
+            <text x="32" y="164" font-size="10" fill="#6f8077" text-anchor="end">20°C</text>
+
+            <!-- Humidity line (scaled cleanly in mid-top band) -->
+            <path d="M 40 70 Q 100 66, 160 72 T 280 86 T 400 76 T 520 68"
+                  fill="none" stroke="#2b7a9b" stroke-width="2.2" stroke-dasharray="5 3" />
+
+            <!-- Temperature line -->
+            <path d="M 40 130 Q 100 120, 160 106 T 280 44 T 400 108 T 520 128"
+                  fill="none" stroke="#256d4a" stroke-width="2.8" stroke-linecap="round" />
+
+            <!-- Active marker -->
+            <circle id="tempMarker" cx="160" cy="106" r="5" fill="#256d4a" stroke="#fff" stroke-width="2" />
+
+            <!-- X labels -->
+            <text x="40" y="182" font-size="10" fill="#6f8077" text-anchor="middle">00:00</text>
+            <text x="160" y="182" font-size="10" fill="#6f8077" text-anchor="middle">08:00 (早)</text>
+            <text x="280" y="182" font-size="10" fill="#6f8077" text-anchor="middle">13:00 (中)</text>
+            <text x="400" y="182" font-size="10" fill="#6f8077" text-anchor="middle">19:00 (晚)</text>
+            <text x="520" y="182" font-size="10" fill="#6f8077" text-anchor="middle">24:00</text>
+          </svg>
+        </div>
+        <div class="legend">
+          <div class="legend-item">
+            <span class="legend-color" style="background: #256d4a;"></span> 溫度趨勢 (°C)
+          </div>
+          <div class="legend-item">
+            <span class="legend-color" style="background: #2b7a9b; border-top: 2px dashed #2b7a9b; height: 0;"></span> 相對濕度 (80–90%)
+          </div>
+        </div>
+      </div>
+
+      <!-- Chamber Simulation Card -->
+      <div class="card">
+        <div class="card-title">霧化腔室即時模擬</div>
+        <div class="card-desc">模擬幫浦啟停與根系補水循環</div>
+
+        <div class="chamber" id="chamber">
+          <div class="mist-layer"></div>
+          <div class="chamber-status">
+            <strong id="chamberTitle">待機呼吸中</strong>
+            <span id="chamberSub">根系暴露於空氣，維持高含氧狀態</span>
+          </div>
+        </div>
+
+        <div class="sim-actions">
+          <button class="btn-mist" id="manualMistBtn">手動觸發噴霧測試</button>
+          <div class="countdown-text">下次噴霧：<strong id="countdown">--:--</strong></div>
+        </div>
+
+        <div class="note-box" id="logicNote">
+          目前為<strong>定時定量</strong>模式，系統全天候固定每 3 小時噴霧 2 分鐘，不隨氣溫調整。
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      賴皮（Yi-Hang Lai）｜思維與研究筆記・自動化霧耕蔬菜系統互動原型
+    </footer>
+  </div>
+
+  <script>
+    const periodData = {
+      morning: {
+        temp: "28.2",
+        tempRange: "實測區間：26–30°C",
+        hum: "85",
+        bandX: 100,
+        markerX: 160,
+        markerY: 106,
+        fixedStress: "中低",
+        fixedStressNote: "根系含水穩定",
+        smartCycle: "每 3 小時 / 2 分",
+        smartCycleNote: "溫度適中，維持標準週期",
+        smartStress: "低",
+        smartStressNote: "氣液平衡良好",
+        fixedSec: 180 * 60,
+        smartSec: 180 * 60,
+        warnFixed: false
+      },
+      noon: {
+        temp: "35.8",
+        tempRange: "實測區間：30–37°C（日照蓄熱）",
+        hum: "81",
+        bandX: 220,
+        markerX: 280,
+        markerY: 44,
+        fixedStress: "偏高",
+        fixedStressNote: "高溫突破 35°C，蒸散壓力上升",
+        smartCycle: "每 1.5 小時 / 2.5 分",
+        smartCycleNote: "已偵測 >35°C，自動縮短間隔",
+        smartStress: "受控",
+        smartStressNote: "增加補水頻率，降低乾枯風險",
+        fixedSec: 180 * 60,
+        smartSec: 90 * 60,
+        warnFixed: true
+      },
+      night: {
+        temp: "26.4",
+        tempRange: "實測區間：30°C 以下",
+        hum: "88",
+        bandX: 340,
+        markerX: 400,
+        markerY: 108,
+        fixedStress: "低",
+        fixedStressNote: "蒸散弱，需注意腔室過度潮濕",
+        smartCycle: "每 4 小時 / 1.5 分",
+        smartCycleNote: "低溫高濕，自動拉長間隔省電",
+        smartStress: "低",
+        smartStressNote: "減少積水與微生物滋生風險",
+        fixedSec: 180 * 60,
+        smartSec: 240 * 60,
+        warnFixed: false
+      }
+    };
+
+    let currentPeriod = "morning";
+    let isSmart = false;
+    let remainingSec = 10800;
+    let mistTimer = null;
+
+    const segBtns = document.querySelectorAll(".seg-btn");
+    const smartToggle = document.getElementById("smartToggle");
+    const labelFixed = document.getElementById("labelFixed");
+    const labelSmart = document.getElementById("labelSmart");
+
+    const kpiTemp = document.getElementById("kpiTemp");
+    const kpiTempRange = document.getElementById("kpiTempRange");
+    const kpiHum = document.getElementById("kpiHum");
+    const kpiCycle = document.getElementById("kpiCycle");
+    const kpiCycleNote = document.getElementById("kpiCycleNote");
+    const kpiStress = document.getElementById("kpiStress");
+    const kpiStressNote = document.getElementById("kpiStressNote");
+
+    const systemBadge = document.getElementById("systemBadge");
+    const badgeText = document.getElementById("badgeText");
+    const logicNote = document.getElementById("logicNote");
+
+    const activeBand = document.getElementById("activeBand");
+    const tempMarker = document.getElementById("tempMarker");
+
+    const chamber = document.getElementById("chamber");
+    const chamberTitle = document.getElementById("chamberTitle");
+    const chamberSub = document.getElementById("chamberSub");
+    const manualMistBtn = document.getElementById("manualMistBtn");
+    const countdownEl = document.getElementById("countdown");
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      const h = Math.floor(m / 60);
+      const mm = m % 60;
+      if (h > 0) {
+        return `${String(h).padStart(2, "0")}:${String(mm).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+      }
+      return `${String(mm).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function render() {
+      const d = periodData[currentPeriod];
+
+      kpiTemp.innerHTML = `${d.temp}<span>°C</span>`;
+      kpiTempRange.textContent = d.tempRange;
+      kpiHum.innerHTML = `${d.hum}<span>%</span>`;
+
+      activeBand.setAttribute("x", d.bandX);
+      tempMarker.setAttribute("cx", d.markerX);
+      tempMarker.setAttribute("cy", d.markerY);
+
+      if (isSmart) {
+        labelFixed.classList.remove("active-text");
+        labelSmart.classList.add("active-text");
+
+        kpiCycle.textContent = d.smartCycle;
+        kpiCycleNote.textContent = d.smartCycleNote;
+        kpiCycleNote.className = "kpi-sub highlight";
+
+        kpiStress.textContent = d.smartStress;
+        kpiStressNote.textContent = d.smartStressNote;
+        kpiStressNote.className = "kpi-sub highlight";
+
+        systemBadge.classList.remove("warn");
+        badgeText.textContent = "環境連動控制中";
+
+        logicNote.className = "note-box";
+        logicNote.innerHTML = `目前為<strong>環境連動</strong>模式：控制器會讀取溫濕度數據，於高溫突破 35°C 時自動縮短噴霧間隔、低溫高濕時拉長間隔。`;
+        remainingSec = d.smartSec;
+      } else {
+        labelFixed.classList.add("active-text");
+        labelSmart.classList.remove("active-text");
+
+        kpiCycle.textContent = "每 3 小時 / 2 分";
+        kpiCycleNote.textContent = "固定定時定量模式";
+        kpiCycleNote.className = "kpi-sub";
+
+        kpiStress.textContent = d.fixedStress;
+        kpiStressNote.textContent = d.fixedStressNote;
+        kpiStressNote.className = d.warnFixed ? "kpi-sub alert" : "kpi-sub";
+
+        if (d.warnFixed) {
+          systemBadge.classList.add("warn");
+          badgeText.textContent = "高溫提醒 (>35°C)";
+          logicNote.className = "note-box warn";
+          logicNote.innerHTML = `<strong>注意：</strong>中午高溫突破 35°C，在固定「每 3 小時噴 2 分鐘」的設定下蒸散壓力偏高，建議切換至<strong>環境連動</strong>模式觀察調整策略。`;
+        } else {
+          systemBadge.classList.remove("warn");
+          badgeText.textContent = "運作正常";
+          logicNote.className = "note-box";
+          logicNote.innerHTML = `目前為<strong>定時定量</strong>模式，系統全天候固定每 3 小時噴霧 2 分鐘，不隨氣溫調整。`;
+        }
+        remainingSec = d.fixedSec;
+      }
+
+      countdownEl.textContent = formatTime(remainingSec);
+    }
+
+    segBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        segBtns.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentPeriod = btn.dataset.period;
+        render();
+      });
+    });
+
+    smartToggle.addEventListener("change", (e) => {
+      isSmart = e.target.checked;
+      render();
+    });
+
+    manualMistBtn.addEventListener("click", () => {
+      if (mistTimer) clearTimeout(mistTimer);
+      chamber.classList.add("misting");
+      chamberTitle.textContent = "正在霧化噴灑中…";
+      chamberSub.textContent = "幫浦加壓供水，根系表面形成微濕水膜";
+      manualMistBtn.disabled = true;
+      manualMistBtn.textContent = "噴霧中 (5 秒)";
+
+      mistTimer = setTimeout(() => {
+        chamber.classList.remove("misting");
+        chamberTitle.textContent = "待機呼吸中";
+        chamberSub.textContent = "根系暴露於空氣，維持高含氧狀態";
+        manualMistBtn.disabled = false;
+        manualMistBtn.textContent = "手動觸發噴霧測試";
+      }, 5000);
+    });
+
+    setInterval(() => {
+      if (remainingSec > 0) {
+        remainingSec -= 1;
+        countdownEl.textContent = formatTime(remainingSec);
+      }
+    }, 1000);
+
+    render();
+  </script>
+</body>
+</html>

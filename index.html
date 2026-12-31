@@ -3,761 +3,907 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>自動化霧耕系統｜互動式監控與模擬儀表板</title>
+  <title>自動化霧耕系統｜v2.0 經營模擬器</title>
   <style>
     :root {
-      --bg: #f4f7f5;
+      --bg: #f3f6f4;
       --card: #ffffff;
-      --text: #1c2822;
-      --muted: #5c6f65;
-      --border: #dde6e0;
-      --accent: #256d4a;
+      --text: #1b2721;
+      --muted: #5a6d63;
+      --border: #dce5df;
+      --accent: #246a47;
       --accent-soft: #e6f2ec;
       --warn: #c75c24;
       --warn-soft: #fdf0e8;
       --water: #2b7a9b;
       --water-soft: #e7f4f9;
-      --shadow: 0 6px 20px rgba(28, 40, 34, 0.06);
+      --gold: #b8860b;
+      --gold-soft: #fcf7e3;
+      --shadow: 0 6px 20px rgba(27, 39, 33, 0.06);
       --radius: 14px;
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", sans-serif;
       background: var(--bg);
       color: var(--text);
       line-height: 1.5;
-      padding: 24px 16px 48px;
+      padding: 20px 16px 60px;
     }
 
-    .container {
-      max-width: 1000px;
-      margin: 0 auto;
-    }
+    .container { max-width: 1080px; margin: 0 auto; }
 
     /* Header */
     header {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: flex-end;
-      gap: 16px;
-      margin-bottom: 24px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end;
+      gap: 14px; margin-bottom: 18px;
     }
-
-    .title-group h1 {
-      font-size: 1.5rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-    }
-
-    .title-group p {
-      font-size: 0.9rem;
-      color: var(--muted);
-      margin-top: 4px;
-    }
+    .title-group h1 { font-size: 1.45rem; font-weight: 700; letter-spacing: -0.02em; }
+    .title-group p { font-size: 0.88rem; color: var(--muted); margin-top: 2px; }
 
     .status-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 14px;
-      border-radius: 999px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      background: var(--accent-soft);
-      color: var(--accent);
-      border: 1px solid #cce3d6;
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 14px; border-radius: 999px; font-size: 0.84rem; font-weight: 600;
+      background: var(--accent-soft); color: var(--accent); border: 1px solid #c9e2d5;
     }
+    .status-badge.warn { background: var(--warn-soft); color: var(--warn); border-color: #f3d2bd; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: pulse 1.6s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
 
-    .status-badge.warn {
-      background: var(--warn-soft);
-      color: var(--warn);
-      border-color: #f4d3be;
+    /* Top Stats Bar */
+    .stats-bar {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 12px; margin-bottom: 16px;
     }
-
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: currentColor;
-      animation: pulse 1.8s infinite;
+    .stat-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 14px 16px; box-shadow: var(--shadow);
     }
+    .stat-label { font-size: 0.78rem; color: var(--muted); font-weight: 600; display: flex; justify-content: space-between; }
+    .stat-val { font-size: 1.45rem; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .stat-val.pos { color: var(--accent); }
+    .stat-val.neg { color: var(--warn); }
+    .stat-sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
 
-    @keyframes pulse {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.35; }
+    .mini-bar { height: 6px; background: #e5ece8; border-radius: 99px; overflow: hidden; margin-top: 8px; }
+    .mini-bar-fill { height: 100%; background: var(--water); transition: width 0.25s ease; }
+
+    /* Environment Controls */
+    .env-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 12px 16px; margin-bottom: 16px; box-shadow: var(--shadow);
     }
-
-    /* Controls Bar */
-    .controls {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 14px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px 18px;
-      margin-bottom: 20px;
-      box-shadow: var(--shadow);
-    }
-
-    .segment-group {
-      display: inline-flex;
-      background: var(--bg);
-      padding: 4px;
-      border-radius: 10px;
-      gap: 4px;
-    }
-
+    .seg-group { display: inline-flex; background: var(--bg); padding: 3px; border-radius: 9px; gap: 3px; }
     .seg-btn {
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      font-size: 0.9rem;
-      font-weight: 600;
-      padding: 7px 14px;
-      border-radius: 7px;
-      cursor: pointer;
-      transition: all 0.2s ease;
+      border: none; background: transparent; color: var(--muted); font-size: 0.84rem; font-weight: 600;
+      padding: 6px 12px; border-radius: 6px; cursor: pointer; transition: 0.2s;
     }
+    .seg-btn.active { background: var(--card); color: var(--text); box-shadow: 0 2px 5px rgba(0,0,0,0.06); }
 
-    .seg-btn.active {
-      background: var(--card);
-      color: var(--text);
-      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
-    }
+    .slider-group { display: flex; align-items: center; gap: 8px; font-size: 0.84rem; }
+    .slider-group input[type="range"] { width: 110px; accent-color: var(--accent); cursor: pointer; }
 
-    .mode-switch {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      font-size: 0.9rem;
+    .mode-switch { display: flex; align-items: center; gap: 8px; font-size: 0.84rem; font-weight: 600; }
+    .switch { position: relative; display: inline-block; width: 42px; height: 24px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider-sw {
+      position: absolute; cursor: pointer; inset: 0; background: #c3d0c8; border-radius: 99px; transition: 0.25s;
     }
+    .slider-sw::before {
+      position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px;
+      background: #fff; border-radius: 50%; transition: 0.25s;
+    }
+    input:checked + .slider-sw { background: var(--accent); }
+    input:checked + .slider-sw::before { transform: translateX(18px); }
 
-    .toggle-label {
-      color: var(--muted);
-      font-weight: 500;
-      cursor: pointer;
+    /* Main Workspace */
+    .workspace {
+      display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px; margin-bottom: 18px;
     }
-
-    .toggle-label.active-text {
-      color: var(--text);
-      font-weight: 700;
-    }
-
-    .switch {
-      position: relative;
-      display: inline-block;
-      width: 46px;
-      height: 26px;
-    }
-
-    .switch input {
-      opacity: 0;
-      width: 0;
-      height: 0;
-    }
-
-    .slider {
-      position: absolute;
-      cursor: pointer;
-      inset: 0;
-      background-color: #c5d1ca;
-      border-radius: 999px;
-      transition: 0.25s;
-    }
-
-    .slider::before {
-      position: absolute;
-      content: "";
-      height: 20px;
-      width: 20px;
-      left: 3px;
-      bottom: 3px;
-      background-color: white;
-      border-radius: 50%;
-      transition: 0.25s;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.18);
-    }
-
-    input:checked + .slider {
-      background-color: var(--accent);
-    }
-
-    input:checked + .slider::before {
-      transform: translateX(20px);
-    }
-
-    /* KPI Grid */
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 16px;
-      margin-bottom: 20px;
-    }
+    @media (max-width: 820px) { .workspace { grid-template-columns: 1fr; } }
 
     .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 18px 20px;
-      box-shadow: var(--shadow);
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px 18px; box-shadow: var(--shadow);
+    }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .card-title { font-size: 0.98rem; font-weight: 700; }
+    .card-desc { font-size: 0.8rem; color: var(--muted); }
+
+    /* Canvas Mist Chamber */
+    .chamber-wrap {
+      position: relative; height: 210px; border-radius: 10px; overflow: hidden;
+      background: linear-gradient(180deg, #eaf3ee 0%, #dce9e2 100%);
+      border: 1px solid #c5d6cc; margin-bottom: 12px; cursor: crosshair;
+      transition: transform 0.08s ease;
+    }
+    .chamber-wrap.shake { animation: pumpShake 0.14s infinite; }
+    @keyframes pumpShake {
+      0%,100% { transform: translate(0, 0); }
+      25% { transform: translate(-1px, 1px); }
+      75% { transform: translate(1px, -1px); }
+    }
+    #mistCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    .chamber-hud {
+      position: absolute; top: 10px; left: 12px; right: 12px;
+      display: flex; justify-content: space-between; font-size: 0.78rem;
+      color: var(--muted); pointer-events: none; font-weight: 600;
+    }
+    .chamber-hud span {
+      background: rgba(255,255,255,0.78); padding: 3px 9px; border-radius: 99px; backdrop-filter: blur(4px);
     }
 
-    .kpi-label {
-      font-size: 0.82rem;
-      color: var(--muted);
-      font-weight: 600;
-      margin-bottom: 8px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+    .mist-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .btn {
+      border: none; border-radius: 8px; padding: 8px 14px; font-size: 0.86rem; font-weight: 600;
+      cursor: pointer; transition: 0.18s; display: inline-flex; align-items: center; gap: 6px;
     }
+    .btn:active { transform: scale(0.97); }
+    .btn-water { background: var(--water); color: #fff; user-select: none; }
+    .btn-water:hover { opacity: 0.92; }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-accent:hover { opacity: 0.92; }
+    .btn-outline { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+    .btn-outline:hover { background: #e8eeea; }
+    .btn-warn { background: var(--warn-soft); color: var(--warn); border: 1px solid #f0cab3; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
-    .kpi-value {
-      font-size: 1.85rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      color: var(--text);
-    }
-
-    .kpi-value span {
-      font-size: 1rem;
-      font-weight: 500;
-      color: var(--muted);
-      margin-left: 2px;
-    }
-
-    .kpi-sub {
-      font-size: 0.82rem;
-      color: var(--muted);
-      margin-top: 6px;
-    }
-
-    .kpi-sub.highlight {
-      color: var(--accent);
-      font-weight: 600;
-    }
-
-    .kpi-sub.alert {
-      color: var(--warn);
-      font-weight: 600;
-    }
-
-    /* Main Split Grid */
-    .main-grid {
-      display: grid;
-      grid-template-columns: 1.45fr 1fr;
-      gap: 16px;
-    }
-
-    @media (max-width: 780px) {
-      .main-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .card-title {
-      font-size: 1rem;
-      font-weight: 700;
-      margin-bottom: 4px;
-    }
-
-    .card-desc {
-      font-size: 0.83rem;
-      color: var(--muted);
-      margin-bottom: 16px;
-    }
-
-    /* SVG Chart */
-    .chart-wrap {
-      width: 100%;
-      overflow: hidden;
-    }
-
-    svg.chart {
-      width: 100%;
-      height: auto;
-      display: block;
-    }
-
-    .legend {
-      display: flex;
-      gap: 16px;
-      margin-top: 10px;
-      font-size: 0.8rem;
-      color: var(--muted);
-    }
-
-    .legend-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .legend-color {
-      width: 12px;
-      height: 3px;
-      border-radius: 2px;
-    }
-
-    /* Mist Chamber Simulation */
-    .chamber {
+    /* Slots Grid */
+    .slots-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .slot-card {
+      border: 1px solid var(--border); border-radius: 10px; padding: 12px; background: #fafcfa;
+      display: flex; flex-direction: column; justify-content: space-between; min-height: 126px;
       position: relative;
-      height: 150px;
-      border-radius: 10px;
-      background: linear-gradient(180deg, #eff5f1 0%, #e1ece6 100%);
-      border: 1px dashed #b9cec2;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 14px;
     }
+    .slot-card.locked {
+      background: var(--bg); border-style: dashed; align-items: center; justify-content: center;
+      text-align: center; gap: 6px; color: var(--muted); font-size: 0.82rem;
+    }
+    .slot-card.ready { border-color: var(--accent); background: #f0f8f3; }
+    .slot-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.84rem; font-weight: 700; }
+    .slot-badge { font-size: 0.72rem; padding: 2px 7px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); }
+    .slot-badge.warn { background: var(--warn-soft); color: var(--warn); }
+    .slot-meta { font-size: 0.76rem; color: var(--muted); margin: 4px 0; }
+    .slot-progress { height: 7px; background: #e4ebe7; border-radius: 99px; overflow: hidden; margin: 6px 0 8px; }
+    .slot-progress-fill { height: 100%; background: var(--accent); width: 0%; transition: width 0.25s linear; }
 
-    .chamber.misting {
-      background: linear-gradient(180deg, #e5f2f7 0%, #d4ebf4 100%);
-      border-color: #8cc2d9;
+    /* Tabs Section */
+    .tabs-nav { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .tab-btn {
+      border: 1px solid var(--border); background: var(--card); color: var(--muted);
+      padding: 8px 16px; border-radius: 9px; font-size: 0.86rem; font-weight: 600; cursor: pointer;
     }
+    .tab-btn.active { background: var(--text); color: #fff; border-color: var(--text); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
 
-    .mist-layer {
-      position: absolute;
-      inset: 0;
-      opacity: 0;
-      pointer-events: none;
-      background:
-        radial-gradient(circle at 25% 30%, rgba(43, 122, 155, 0.22) 0%, transparent 45%),
-        radial-gradient(circle at 75% 40%, rgba(43, 122, 155, 0.2) 0%, transparent 48%),
-        radial-gradient(circle at 50% 65%, rgba(43, 122, 155, 0.16) 0%, transparent 50%);
-      transition: opacity 0.4s ease;
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+    .shop-item {
+      border: 1px solid var(--border); border-radius: 10px; padding: 14px; background: #fafcfa;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
     }
+    .shop-item h3 { font-size: 0.94rem; }
+    .shop-item p { font-size: 0.8rem; color: var(--muted); margin-top: 3px; }
+    .shop-footer { display: flex; justify-content: space-between; align-items: center; }
+    .price-tag { font-weight: 700; color: var(--text); font-size: 0.92rem; }
 
-    .chamber.misting .mist-layer {
-      opacity: 1;
-      animation: floatMist 2.2s ease-in-out infinite alternate;
+    /* Achievements */
+    .ach-card {
+      border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; background: var(--bg);
+      opacity: 0.65; transition: 0.3s;
     }
+    .ach-card.unlocked { opacity: 1; background: var(--gold-soft); border-color: #e6d18a; }
+    .ach-card strong { display: block; font-size: 0.9rem; margin-bottom: 2px; }
+    .ach-card span { font-size: 0.78rem; color: var(--muted); }
 
-    @keyframes floatMist {
-      from { transform: translateY(4px) scale(1); }
-      to { transform: translateY(-4px) scale(1.04); }
+    /* Log Terminal */
+    .log-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.78rem;
+      background: #1a231e; color: #d5e5dc; border-radius: 10px; padding: 12px 14px;
+      height: 135px; overflow-y: auto; line-height: 1.55; margin-top: 10px;
     }
+    .log-entry { margin-bottom: 2px; }
+    .log-time { color: #7fa08d; margin-right: 6px; }
+    .log-warn { color: #f2a472; }
+    .log-good { color: #8ad6ad; }
 
-    .chamber-status {
-      position: relative;
-      z-index: 1;
-      text-align: center;
+    /* Toast */
+    #toast {
+      position: fixed; top: 20px; right: 20px; z-index: 999;
+      background: var(--text); color: #fff; padding: 12px 18px; border-radius: 10px;
+      font-size: 0.86rem; font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+      transform: translateY(-20px); opacity: 0; pointer-events: none; transition: 0.3s;
     }
+    #toast.show { transform: translateY(0); opacity: 1; }
 
-    .chamber-status strong {
-      display: block;
-      font-size: 1.05rem;
-      margin-bottom: 4px;
-    }
-
-    .chamber-status span {
-      font-size: 0.85rem;
-      color: var(--muted);
-    }
-
-    .sim-actions {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .btn-mist {
-      border: none;
-      background: var(--water);
-      color: #fff;
-      font-size: 0.88rem;
-      font-weight: 600;
-      padding: 9px 16px;
-      border-radius: 8px;
-      cursor: pointer;
-      transition: opacity 0.2s;
-    }
-
-    .btn-mist:hover {
-      opacity: 0.9;
-    }
-
-    .countdown-text {
-      font-size: 0.85rem;
-      color: var(--muted);
-      font-variant-numeric: tabular-nums;
-    }
-
-    .note-box {
-      margin-top: 14px;
-      padding: 12px 14px;
-      border-radius: 10px;
-      background: var(--bg);
-      font-size: 0.84rem;
-      color: var(--muted);
-      border-left: 3px solid var(--accent);
-    }
-
-    .note-box.warn {
-      background: var(--warn-soft);
-      color: #7c3814;
-      border-left-color: var(--warn);
-    }
-
-    footer {
-      text-align: center;
-      margin-top: 28px;
-      font-size: 0.8rem;
-      color: var(--muted);
-    }
+    footer { text-align: center; margin-top: 26px; font-size: 0.78rem; color: var(--muted); }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
       <div class="title-group">
-        <h1>自動化霧耕系統｜監控與模擬儀表板</h1>
-        <p>基於後院實測數據（葉菜類・儲液 5L）之環境連動模擬</p>
+        <h1>自動化霧耕系統｜v2.0 經營模擬器</h1>
+        <p>後院實測參數連動・Canvas 物理水霧・設備升級・多槽位混種經營</p>
       </div>
-      <div id="systemBadge" class="status-badge">
+      <div id="sysBadge" class="status-badge">
         <span class="dot"></span>
-        <span id="badgeText">運作正常</span>
+        <span id="sysBadgeText">系統正常運作</span>
       </div>
     </header>
 
-    <!-- Controls -->
-    <div class="controls">
-      <div class="segment-group" role="tablist" aria-label="時段切換">
-        <button class="seg-btn active" data-period="morning">早上 (26–30°C)</button>
-        <button class="seg-btn" data-period="noon">中午 (30–37°C)</button>
-        <button class="seg-btn" data-period="night">晚上 (&lt; 30°C)</button>
+    <!-- Stats Bar -->
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-label">目前資金 <span>Cash</span></div>
+        <div class="stat-val" id="uiCash">$150</div>
+        <div class="stat-sub" id="uiNetProfit">累計淨利：$0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">儲液桶水位 <span>5L</span></div>
+        <div class="stat-val" id="uiWater">5.0 L</div>
+        <div class="mini-bar"><div class="mini-bar-fill" id="uiWaterBar" style="width:100%"></div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">環境溫度 <span>°C</span></div>
+        <div class="stat-val" id="uiTemp">28.0°C</div>
+        <div class="stat-sub" id="uiHum">相對濕度：85%</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">EC / pH 平衡</div>
+        <div class="stat-val" style="font-size:1.15rem;" id="uiChem">1.4 / 6.0</div>
+        <div class="stat-sub" id="uiChemNote">最佳區間 (正常吸收)</div>
+      </div>
+    </div>
+
+    <!-- Environment Bar -->
+    <div class="env-bar">
+      <div class="seg-group">
+        <button class="seg-btn active" data-p="morning">早上</button>
+        <button class="seg-btn" data-p="noon">中午</button>
+        <button class="seg-btn" data-p="night">晚上</button>
+      </div>
+
+      <div class="slider-group">
+        <span>氣溫</span>
+        <input type="range" id="tempSlider" min="20" max="42" step="0.5" value="28" />
+        <strong id="tempSliderVal">28°C</strong>
+      </div>
+
+      <div class="slider-group">
+        <span>EC</span>
+        <input type="range" id="ecSlider" min="0.5" max="3.0" step="0.1" value="1.4" />
+      </div>
+
+      <div class="slider-group">
+        <span>pH</span>
+        <input type="range" id="phSlider" min="4.5" max="8.0" step="0.1" value="6.0" />
       </div>
 
       <div class="mode-switch">
-        <span id="labelFixed" class="toggle-label active-text">定時定量</span>
-        <label class="switch" title="切換控制模式">
+        <span>定時</span>
+        <label class="switch">
           <input type="checkbox" id="smartToggle" />
-          <span class="slider"></span>
+          <span class="slider-sw"></span>
         </label>
-        <span id="labelSmart" class="toggle-label">環境連動</span>
+        <span>環境連動</span>
       </div>
     </div>
 
-    <!-- KPI Cards -->
-    <div class="kpi-grid">
+    <!-- Workspace -->
+    <div class="workspace">
+      <!-- Chamber -->
       <div class="card">
-        <div class="kpi-label">環境溫度 <span>°C</span></div>
-        <div class="kpi-value" id="kpiTemp">28.2<span>°C</span></div>
-        <div class="kpi-sub" id="kpiTempRange">實測區間：26–30°C</div>
+        <div class="card-header">
+          <div>
+            <div class="card-title">霧化腔室（物理水霧模擬）</div>
+            <div class="card-desc">長按按鈕可蓄積幫浦壓力；滑鼠滑過腔室可擾動水霧</div>
+          </div>
+          <span style="font-size:0.78rem; color:var(--muted);" id="uiPressure">壓力：0 psi</span>
+        </div>
+
+        <div class="chamber-wrap" id="chamberWrap">
+          <canvas id="mistCanvas"></canvas>
+          <div class="chamber-hud">
+            <span id="hudMode">固定週期：3hr / 2m</span>
+            <span id="hudState">待機呼吸中</span>
+          </div>
+        </div>
+
+        <div class="mist-controls">
+          <button class="btn btn-water" id="holdMistBtn">長按加壓噴霧</button>
+          <button class="btn btn-outline" id="refillBtn">補滿 5L (-$10)</button>
+        </div>
       </div>
 
+      <!-- Slots -->
       <div class="card">
-        <div class="kpi-label">相對濕度 <span>%</span></div>
-        <div class="kpi-value" id="kpiHum">85<span>%</span></div>
-        <div class="kpi-sub">實測區間：80–90%</div>
-      </div>
+        <div class="card-header">
+          <div>
+            <div class="card-title">栽培槽位（混種管理）</div>
+            <div class="card-desc">最多可擴充至 4 槽，隨時觀察作物狀態與採收</div>
+          </div>
+          <span style="font-size:0.78rem; color:var(--muted);" id="uiStreak">連續無失誤：0</span>
+        </div>
 
-      <div class="card">
-        <div class="kpi-label">噴霧週期設定</div>
-        <div class="kpi-value" id="kpiCycle" style="font-size: 1.45rem;">每 3 小時 / 2 分</div>
-        <div class="kpi-sub" id="kpiCycleNote">固定定時定量模式</div>
-      </div>
-
-      <div class="card">
-        <div class="kpi-label">蒸散壓力評估</div>
-        <div class="kpi-value" id="kpiStress" style="font-size: 1.45rem;">中低</div>
-        <div class="kpi-sub" id="kpiStressNote">根系含水穩定</div>
+        <div class="slots-grid" id="slotsGrid"></div>
       </div>
     </div>
 
-    <!-- Main Split -->
-    <div class="main-grid">
-      <!-- Chart Card -->
-      <div class="card">
-        <div class="card-title">24 小時溫濕度變化趨勢（模擬曲線）</div>
-        <div class="card-desc">依據後院實測早／中／晚溫度區間與相對濕度繪製</div>
-        <div class="chart-wrap">
-          <svg class="chart" viewBox="0 0 540 210" aria-label="24小時溫濕度折線圖">
-            <!-- Grid lines -->
-            <line x1="40" y1="25" x2="520" y2="25" stroke="#e6ece8" stroke-width="1" />
-            <line x1="40" y1="70" x2="520" y2="70" stroke="#e6ece8" stroke-width="1" />
-            <line x1="40" y1="115" x2="520" y2="115" stroke="#e6ece8" stroke-width="1" />
-            <line x1="40" y1="160" x2="520" y2="160" stroke="#ccd6d0" stroke-width="1" />
+    <!-- Bottom Tabs -->
+    <div class="tabs-nav">
+      <button class="tab-btn active" data-tab="market">種子市場</button>
+      <button class="tab-btn" data-tab="upgrades">設備升級樹</button>
+      <button class="tab-btn" data-tab="achievements">成就徽章</button>
+      <button class="tab-btn" data-tab="system">故障測試 & 日誌</button>
+    </div>
 
-            <!-- Highlight active period band -->
-            <rect id="activeBand" x="120" y="25" width="120" height="135" fill="#256d4a" opacity="0.07" rx="4" />
-
-            <!-- 35°C Warning Line -->
-            <line x1="40" y1="52" x2="520" y2="52" stroke="#c75c24" stroke-width="1" stroke-dasharray="4 4" opacity="0.65" />
-            <text x="485" y="47" font-size="10" fill="#c75c24" text-anchor="end">35°C 警戒線</text>
-
-            <!-- Y labels -->
-            <text x="32" y="29" font-size="10" fill="#6f8077" text-anchor="end">40°C</text>
-            <text x="32" y="74" font-size="10" fill="#6f8077" text-anchor="end">33°C</text>
-            <text x="32" y="119" font-size="10" fill="#6f8077" text-anchor="end">27°C</text>
-            <text x="32" y="164" font-size="10" fill="#6f8077" text-anchor="end">20°C</text>
-
-            <!-- Humidity line (scaled cleanly in mid-top band) -->
-            <path d="M 40 70 Q 100 66, 160 72 T 280 86 T 400 76 T 520 68"
-                  fill="none" stroke="#2b7a9b" stroke-width="2.2" stroke-dasharray="5 3" />
-
-            <!-- Temperature line -->
-            <path d="M 40 130 Q 100 120, 160 106 T 280 44 T 400 108 T 520 128"
-                  fill="none" stroke="#256d4a" stroke-width="2.8" stroke-linecap="round" />
-
-            <!-- Active marker -->
-            <circle id="tempMarker" cx="160" cy="106" r="5" fill="#256d4a" stroke="#fff" stroke-width="2" />
-
-            <!-- X labels -->
-            <text x="40" y="182" font-size="10" fill="#6f8077" text-anchor="middle">00:00</text>
-            <text x="160" y="182" font-size="10" fill="#6f8077" text-anchor="middle">08:00 (早)</text>
-            <text x="280" y="182" font-size="10" fill="#6f8077" text-anchor="middle">13:00 (中)</text>
-            <text x="400" y="182" font-size="10" fill="#6f8077" text-anchor="middle">19:00 (晚)</text>
-            <text x="520" y="182" font-size="10" fill="#6f8077" text-anchor="middle">24:00</text>
-          </svg>
-        </div>
-        <div class="legend">
-          <div class="legend-item">
-            <span class="legend-color" style="background: #256d4a;"></span> 溫度趨勢 (°C)
-          </div>
-          <div class="legend-item">
-            <span class="legend-color" style="background: #2b7a9b; border-top: 2px dashed #2b7a9b; height: 0;"></span> 相對濕度 (80–90%)
-          </div>
-        </div>
+    <div class="card">
+      <!-- Market Tab -->
+      <div class="tab-panel active" id="tab-market">
+        <div class="grid-3" id="marketGrid"></div>
       </div>
 
-      <!-- Chamber Simulation Card -->
-      <div class="card">
-        <div class="card-title">霧化腔室即時模擬</div>
-        <div class="card-desc">模擬幫浦啟停與根系補水循環</div>
+      <!-- Upgrades Tab -->
+      <div class="tab-panel" id="tab-upgrades">
+        <div class="grid-3" id="upgradesGrid"></div>
+      </div>
 
-        <div class="chamber" id="chamber">
-          <div class="mist-layer"></div>
-          <div class="chamber-status">
-            <strong id="chamberTitle">待機呼吸中</strong>
-            <span id="chamberSub">根系暴露於空氣，維持高含氧狀態</span>
+      <!-- Achievements Tab -->
+      <div class="tab-panel" id="tab-achievements">
+        <div class="grid-3" id="achGrid" style="grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));"></div>
+      </div>
+
+      <!-- System & Log Tab -->
+      <div class="tab-panel" id="tab-system">
+        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between;">
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <button class="btn btn-warn" id="btnClog">模擬噴頭堵塞</button>
+            <button class="btn btn-warn" id="btnPowerOut">模擬短暫斷電</button>
+            <button class="btn btn-accent" id="btnFix" style="display:none;">排除故障 / 復電</button>
           </div>
+          <button class="btn btn-outline" id="btnReset">重置存檔</button>
         </div>
-
-        <div class="sim-actions">
-          <button class="btn-mist" id="manualMistBtn">手動觸發噴霧測試</button>
-          <div class="countdown-text">下次噴霧：<strong id="countdown">--:--</strong></div>
-        </div>
-
-        <div class="note-box" id="logicNote">
-          目前為<strong>定時定量</strong>模式，系統全天候固定每 3 小時噴霧 2 分鐘，不隨氣溫調整。
-        </div>
+        <div class="log-box" id="logBox"></div>
       </div>
     </div>
 
     <footer>
-      賴皮（Yi-Hang Lai）｜思維與研究筆記・自動化霧耕蔬菜系統互動原型
+      賴皮（Yi-Hang Lai）｜思維與研究筆記・自動化霧耕系統 v2.0 互動原型（自動存檔已啟用）
     </footer>
   </div>
 
+  <div id="toast"></div>
+
   <script>
-    const periodData = {
-      morning: {
-        temp: "28.2",
-        tempRange: "實測區間：26–30°C",
-        hum: "85",
-        bandX: 100,
-        markerX: 160,
-        markerY: 106,
-        fixedStress: "中低",
-        fixedStressNote: "根系含水穩定",
-        smartCycle: "每 3 小時 / 2 分",
-        smartCycleNote: "溫度適中，維持標準週期",
-        smartStress: "低",
-        smartStressNote: "氣液平衡良好",
-        fixedSec: 180 * 60,
-        smartSec: 180 * 60,
-        warnFixed: false
+    const SAVE_KEY = "aeroponics_v2_save";
+
+    const CROPS = {
+      waterSpinach: {
+        id: "waterSpinach", name: "空心菜", cost: 20, sell: 55, growSec: 16,
+        desc: "便宜、耐熱、生長快，適合賺取前期現金流。", heatTol: 37, strictChem: false
       },
-      noon: {
-        temp: "35.8",
-        tempRange: "實測區間：30–37°C（日照蓄熱）",
-        hum: "81",
-        bandX: 220,
-        markerX: 280,
-        markerY: 44,
-        fixedStress: "偏高",
-        fixedStressNote: "高溫突破 35°C，蒸散壓力上升",
-        smartCycle: "每 1.5 小時 / 2.5 分",
-        smartCycleNote: "已偵測 >35°C，自動縮短間隔",
-        smartStress: "受控",
-        smartStressNote: "增加補水頻率，降低乾枯風險",
-        fixedSec: 180 * 60,
-        smartSec: 90 * 60,
-        warnFixed: true
+      butterLettuce: {
+        id: "butterLettuce", name: "奶油萵苣", cost: 45, sell: 120, growSec: 24,
+        desc: "單價較高，但超過 35°C 時若未開環境連動易掉品質。", heatTol: 34, strictChem: false
       },
-      night: {
-        temp: "26.4",
-        tempRange: "實測區間：30°C 以下",
-        hum: "88",
-        bandX: 340,
-        markerX: 400,
-        markerY: 108,
-        fixedStress: "低",
-        fixedStressNote: "蒸散弱，需注意腔室過度潮濕",
-        smartCycle: "每 4 小時 / 1.5 分",
-        smartCycleNote: "低溫高濕，自動拉長間隔省電",
-        smartStress: "低",
-        smartStressNote: "減少積水與微生物滋生風險",
-        fixedSec: 180 * 60,
-        smartSec: 240 * 60,
-        warnFixed: false
+      arugula: {
+        id: "arugula", name: "芝麻葉", cost: 75, sell: 210, growSec: 30,
+        desc: "精品高價作物，對 EC/pH 與高溫要求最嚴格。", heatTol: 33, strictChem: true
       }
     };
 
-    let currentPeriod = "morning";
-    let isSmart = false;
-    let remainingSec = 10800;
-    let mistTimer = null;
+    const UPGRADES = [
+      { id: "nozzle", name: "高壓精密霧化噴頭", cost: 160, desc: "減少 30% 堵塞機率並降低每次噴霧耗水量。" },
+      { id: "solar", name: "太陽能蓄電備援", cost: 220, desc: "遭遇斷電事件時，可額外緩衝保護作物不枯萎。" },
+      { id: "autoChem", name: "EC / pH 自動校正模組", cost: 260, desc: "自動將 EC 與 pH 維持在最佳區間，解放雙手。" }
+    ];
 
-    const segBtns = document.querySelectorAll(".seg-btn");
-    const smartToggle = document.getElementById("smartToggle");
-    const labelFixed = document.getElementById("labelFixed");
-    const labelSmart = document.getElementById("labelSmart");
+    const ACHIEVEMENTS = [
+      { id: "firstHarvest", name: "初次採收", desc: "成功賣出第一株霧耕蔬菜" },
+      { id: "heatMaster", name: "抗熱大師", desc: "在 35°C 以上且開啟環境連動時收成特級作物" },
+      { id: "zeroError", name: "零失誤工程師", desc: "連續採收 3 次未因故障造成品質低落" },
+      { id: "breakEven", name: "回本達人", desc: "累計淨利突破 +$500" }
+    ];
 
-    const kpiTemp = document.getElementById("kpiTemp");
-    const kpiTempRange = document.getElementById("kpiTempRange");
-    const kpiHum = document.getElementById("kpiHum");
-    const kpiCycle = document.getElementById("kpiCycle");
-    const kpiCycleNote = document.getElementById("kpiCycleNote");
-    const kpiStress = document.getElementById("kpiStress");
-    const kpiStressNote = document.getElementById("kpiStressNote");
+    const SLOT_COSTS = [0, 120, 220, 340];
 
-    const systemBadge = document.getElementById("systemBadge");
-    const badgeText = document.getElementById("badgeText");
-    const logicNote = document.getElementById("logicNote");
+    let state = {
+      cash: 150,
+      income: 0,
+      expense: 0,
+      water: 5.0,
+      temp: 28.0,
+      hum: 85,
+      ec: 1.4,
+      ph: 6.0,
+      smartMode: false,
+      unlockedSlots: 1,
+      slots: [null, null, null, null],
+      upgrades: { nozzle: false, solar: false, autoChem: false },
+      achievements: {},
+      streak: 0,
+      fault: null, // 'clog' | 'power' | null
+      faultTimer: 0
+    };
 
-    const activeBand = document.getElementById("activeBand");
-    const tempMarker = document.getElementById("tempMarker");
-
-    const chamber = document.getElementById("chamber");
-    const chamberTitle = document.getElementById("chamberTitle");
-    const chamberSub = document.getElementById("chamberSub");
-    const manualMistBtn = document.getElementById("manualMistBtn");
-    const countdownEl = document.getElementById("countdown");
-
-    function formatTime(sec) {
-      const m = Math.floor(sec / 60);
-      const s = sec % 60;
-      const h = Math.floor(m / 60);
-      const mm = m % 60;
-      if (h > 0) {
-        return `${String(h).padStart(2, "0")}:${String(mm).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-      }
-      return `${String(mm).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-    }
-
-    function render() {
-      const d = periodData[currentPeriod];
-
-      kpiTemp.innerHTML = `${d.temp}<span>°C</span>`;
-      kpiTempRange.textContent = d.tempRange;
-      kpiHum.innerHTML = `${d.hum}<span>%</span>`;
-
-      activeBand.setAttribute("x", d.bandX);
-      tempMarker.setAttribute("cx", d.markerX);
-      tempMarker.setAttribute("cy", d.markerY);
-
-      if (isSmart) {
-        labelFixed.classList.remove("active-text");
-        labelSmart.classList.add("active-text");
-
-        kpiCycle.textContent = d.smartCycle;
-        kpiCycleNote.textContent = d.smartCycleNote;
-        kpiCycleNote.className = "kpi-sub highlight";
-
-        kpiStress.textContent = d.smartStress;
-        kpiStressNote.textContent = d.smartStressNote;
-        kpiStressNote.className = "kpi-sub highlight";
-
-        systemBadge.classList.remove("warn");
-        badgeText.textContent = "環境連動控制中";
-
-        logicNote.className = "note-box";
-        logicNote.innerHTML = `目前為<strong>環境連動</strong>模式：控制器會讀取溫濕度數據，於高溫突破 35°C 時自動縮短噴霧間隔、低溫高濕時拉長間隔。`;
-        remainingSec = d.smartSec;
-      } else {
-        labelFixed.classList.add("active-text");
-        labelSmart.classList.remove("active-text");
-
-        kpiCycle.textContent = "每 3 小時 / 2 分";
-        kpiCycleNote.textContent = "固定定時定量模式";
-        kpiCycleNote.className = "kpi-sub";
-
-        kpiStress.textContent = d.fixedStress;
-        kpiStressNote.textContent = d.fixedStressNote;
-        kpiStressNote.className = d.warnFixed ? "kpi-sub alert" : "kpi-sub";
-
-        if (d.warnFixed) {
-          systemBadge.classList.add("warn");
-          badgeText.textContent = "高溫提醒 (>35°C)";
-          logicNote.className = "note-box warn";
-          logicNote.innerHTML = `<strong>注意：</strong>中午高溫突破 35°C，在固定「每 3 小時噴 2 分鐘」的設定下蒸散壓力偏高，建議切換至<strong>環境連動</strong>模式觀察調整策略。`;
-        } else {
-          systemBadge.classList.remove("warn");
-          badgeText.textContent = "運作正常";
-          logicNote.className = "note-box";
-          logicNote.innerHTML = `目前為<strong>定時定量</strong>模式，系統全天候固定每 3 小時噴霧 2 分鐘，不隨氣溫調整。`;
+    // Load save
+    function loadSave() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...state, ...parsed, upgrades: { ...state.upgrades, ...(parsed.upgrades || {}) } };
         }
-        remainingSec = d.fixedSec;
-      }
-
-      countdownEl.textContent = formatTime(remainingSec);
+      } catch (e) {}
     }
 
-    segBtns.forEach((btn) => {
+    function saveState() {
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    // Toast & Log
+    let toastTimeout = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function log(msg, type = "") {
+      const box = document.getElementById("logBox");
+      const now = new Date();
+      const t = now.toTimeString().slice(0, 8);
+      const div = document.createElement("div");
+      div.className = "log-entry " + (type === "warn" ? "log-warn" : type === "good" ? "log-good" : "");
+      div.innerHTML = `<span class="log-time">[${t}]</span>${msg}`;
+      box.prepend(div);
+    }
+
+    function unlockAch(id) {
+      if (state.achievements[id]) return;
+      state.achievements[id] = true;
+      const ach = ACHIEVEMENTS.find(a => a.id === id);
+      showToast(`成就解鎖：${ach.name}`);
+      log(`達成成就【${ach.name}】`, "good");
+      renderAchievements();
+      saveState();
+    }
+
+    // Rendering Functions
+    function renderTopStats() {
+      document.getElementById("uiCash").textContent = `$${Math.round(state.cash)}`;
+      const net = Math.round(state.income - state.expense);
+      const netEl = document.getElementById("uiNetProfit");
+      netEl.textContent = `累計淨利：${net >= 0 ? "+" : ""}$${net}`;
+      if (net >= 500) unlockAch("breakEven");
+
+      document.getElementById("uiWater").textContent = `${state.water.toFixed(1)} L`;
+      document.getElementById("uiWaterBar").style.width = `${Math.max(0, Math.min(100, (state.water / 5) * 100))}%`;
+
+      document.getElementById("uiTemp").textContent = `${state.temp.toFixed(1)}°C`;
+      document.getElementById("uiHum").textContent = `相對濕度：${state.hum}%`;
+      document.getElementById("tempSlider").value = state.temp;
+      document.getElementById("tempSliderVal").textContent = `${state.temp.toFixed(0)}°C`;
+      document.getElementById("ecSlider").value = state.ec;
+      document.getElementById("phSlider").value = state.ph;
+
+      const chemOk = state.ec >= 1.2 && state.ec <= 2.0 && state.ph >= 5.5 && state.ph <= 6.5;
+      document.getElementById("uiChem").textContent = `${state.ec.toFixed(1)} / ${state.ph.toFixed(1)}`;
+      const chemNote = document.getElementById("uiChemNote");
+      if (state.upgrades.autoChem) {
+        chemNote.textContent = "自動校正模組運作中";
+        chemNote.style.color = "var(--accent)";
+      } else if (chemOk) {
+        chemNote.textContent = "最佳區間 (正常吸收)";
+        chemNote.style.color = "var(--muted)";
+      } else {
+        chemNote.textContent = "偏離最佳區間 (影響品質)";
+        chemNote.style.color = "var(--warn)";
+      }
+
+      document.getElementById("smartToggle").checked = state.smartMode;
+      document.getElementById("hudMode").textContent = state.smartMode
+        ? (state.temp >= 35 ? "環境連動：1.5hr / 2.5m" : "環境連動：動態調整中")
+        : "固定週期：3hr / 2m";
+
+      const badge = document.getElementById("sysBadge");
+      const badgeText = document.getElementById("sysBadgeText");
+      if (state.fault === "clog") {
+        badge.classList.add("warn");
+        badgeText.textContent = "異常：噴頭微堵";
+      } else if (state.fault === "power") {
+        badge.classList.add("warn");
+        badgeText.textContent = state.upgrades.solar ? "斷電中 (太陽能備援)" : "異常：系統斷電";
+      } else if (state.temp >= 35 && !state.smartMode) {
+        badge.classList.add("warn");
+        badgeText.textContent = "高溫警戒 (>35°C)";
+      } else {
+        badge.classList.remove("warn");
+        badgeText.textContent = "系統正常運作";
+      }
+
+      document.getElementById("uiStreak").textContent = `連續無失誤：${state.streak}`;
+      document.getElementById("btnFix").style.display = state.fault ? "inline-flex" : "none";
+    }
+
+    function renderSlots() {
+      const grid = document.getElementById("slotsGrid");
+      grid.innerHTML = "";
+      for (let i = 0; i < 4; i++) {
+        const div = document.createElement("div");
+        if (i >= state.unlockedSlots) {
+          div.className = "slot-card locked";
+          const cost = SLOT_COSTS[i];
+          const canBuy = i === state.unlockedSlots;
+          div.innerHTML = `
+            <div>槽位 #${i + 1} 未啟用</div>
+            ${canBuy ? `<button class="btn btn-outline" onclick="unlockSlot(${i})">擴充槽位 ($${cost})</button>` : `<span style="font-size:0.74rem;">需先解鎖前一槽</span>`}
+          `;
+        } else if (!state.slots[i]) {
+          div.className = "slot-card";
+          div.innerHTML = `
+            <div class="slot-top"><span>槽位 #${i + 1}</span><span class="slot-badge">空置</span></div>
+            <div class="slot-meta">請至下方「種子市場」購買作物種植。</div>
+            <button class="btn btn-outline" style="width:100%; justify-content:center;" onclick="switchTab('market')">去買種子</button>
+          `;
+        } else {
+          const s = state.slots[i];
+          const crop = CROPS[s.cropId];
+          const pct = Math.min(100, (s.progress / crop.growSec) * 100);
+          const ready = pct >= 100;
+          div.className = "slot-card" + (ready ? " ready" : "");
+          const qLabel = s.quality >= 85 ? "特級 A+" : s.quality >= 60 ? "良級 A" : "次級 B";
+          div.innerHTML = `
+            <div class="slot-top">
+              <span>${crop.name}</span>
+              <span class="slot-badge ${s.quality < 60 ? 'warn' : ''}">${qLabel}</span>
+            </div>
+            <div class="slot-meta">健康度：${Math.round(s.quality)}% ｜ ${ready ? "已成熟可採收！" : `生長中 ${Math.round(pct)}%`}</div>
+            <div class="slot-progress"><div class="slot-progress-fill" style="width:${pct}%"></div></div>
+            ${ready ? `<button class="btn btn-accent" style="width:100%; justify-content:center;" onclick="harvestSlot(${i})">採收並賣出</button>` : `<span style="font-size:0.74rem; color:var(--muted);">霧氣供水中…</span>`}
+          `;
+        }
+        grid.appendChild(div);
+      }
+    }
+
+    function renderMarket() {
+      const grid = document.getElementById("marketGrid");
+      grid.innerHTML = Object.values(CROPS).map(c => `
+        <div class="shop-item">
+          <div>
+            <h3>${c.name}</h3>
+            <p>${c.desc}</p>
+            <p style="margin-top:4px; color:var(--accent);">預估售價：$${c.sell} ｜ 熟成：${c.growSec} 秒</p>
+          </div>
+          <div class="shop-footer">
+            <span class="price-tag">$${c.cost}</span>
+            <button class="btn btn-accent" onclick="plantCrop('${c.id}')">種植到空槽</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderUpgrades() {
+      const grid = document.getElementById("upgradesGrid");
+      grid.innerHTML = UPGRADES.map(u => {
+        const owned = state.upgrades[u.id];
+        return `
+          <div class="shop-item">
+            <div>
+              <h3>${u.name}</h3>
+              <p>${u.desc}</p>
+            </div>
+            <div class="shop-footer">
+              <span class="price-tag">${owned ? "已安裝" : "$" + u.cost}</span>
+              <button class="btn ${owned ? 'btn-outline' : 'btn-accent'}" ${owned ? 'disabled' : ''} onclick="buyUpgrade('${u.id}')">
+                ${owned ? "啟用中" : "購買升級"}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderAchievements() {
+      const grid = document.getElementById("achGrid");
+      grid.innerHTML = ACHIEVEMENTS.map(a => `
+        <div class="ach-card ${state.achievements[a.id] ? 'unlocked' : ''}">
+          <strong>${state.achievements[a.id] ? "🏆 " : "🔒 "}${a.name}</strong>
+          <span>${a.desc}</span>
+        </div>
+      `).join("");
+    }
+
+    // Actions
+    window.unlockSlot = function(idx) {
+      const cost = SLOT_COSTS[idx];
+      if (state.cash < cost) return showToast("資金不足，先種幾批空心菜吧！");
+      state.cash -= cost;
+      state.expense += cost;
+      state.unlockedSlots = idx + 1;
+      log(`擴充栽培槽位 #${idx + 1}，花費 $${cost}`, "good");
+      showToast(`已解鎖槽位 #${idx + 1}！`);
+      renderSlots(); renderTopStats(); saveState();
+    };
+
+    window.plantCrop = function(cropId) {
+      const crop = CROPS[cropId];
+      const emptyIdx = state.slots.findIndex((s, i) => i < state.unlockedSlots && s === null);
+      if (emptyIdx === -1) return showToast("目前沒有空槽位，請先採收或擴充槽位！");
+      if (state.cash < crop.cost) return showToast("資金不足！");
+      state.cash -= crop.cost;
+      state.expense += crop.cost;
+      state.slots[emptyIdx] = { cropId, progress: 0, quality: 100 };
+      log(`於槽位 #${emptyIdx + 1} 種下「${crop.name}」(-$${crop.cost})`);
+      renderSlots(); renderTopStats(); saveState();
+    };
+
+    window.harvestSlot = function(idx) {
+      const s = state.slots[idx];
+      if (!s) return;
+      const crop = CROPS[s.cropId];
+      const mult = s.quality >= 85 ? 1.2 : s.quality >= 60 ? 1.0 : 0.7;
+      const earned = Math.round(crop.sell * mult);
+      state.cash += earned;
+      state.income += earned;
+      const qLabel = s.quality >= 85 ? "特級 A+" : s.quality >= 60 ? "良級 A" : "次級 B";
+      log(`售出「${crop.name} (${qLabel})」+$${earned}`, "good");
+      showToast(`採收成功！售得 $${earned} (${qLabel})`);
+
+      unlockAch("firstHarvest");
+      if (s.quality >= 85) {
+        state.streak += 1;
+        if (state.streak >= 3) unlockAch("zeroError");
+        if (state.temp >= 35 && state.smartMode) unlockAch("heatMaster");
+      } else {
+        state.streak = 0;
+      }
+
+      state.slots[idx] = null;
+      renderSlots(); renderTopStats(); saveState();
+    };
+
+    window.buyUpgrade = function(id) {
+      const u = UPGRADES.find(x => x.id === id);
+      if (state.cash < u.cost) return showToast("資金不足！");
+      state.cash -= u.cost;
+      state.expense += u.cost;
+      state.upgrades[id] = true;
+      log(`安裝硬體升級【${u.name}】(-$${u.cost})`, "good");
+      showToast(`已升級：${u.name}`);
+      renderUpgrades(); renderTopStats(); saveState();
+    };
+
+    window.switchTab = function(tabName) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.id === `tab-${tabName}`));
+    };
+
+    // UI Events
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    document.querySelectorAll(".seg-btn").forEach(btn => {
       btn.addEventListener("click", () => {
-        segBtns.forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".seg-btn").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
-        currentPeriod = btn.dataset.period;
-        render();
+        const p = btn.dataset.p;
+        if (p === "morning") { state.temp = 28; state.hum = 85; }
+        if (p === "noon") { state.temp = 36; state.hum = 81; }
+        if (p === "night") { state.temp = 26; state.hum = 89; }
+        renderTopStats();
       });
     });
 
-    smartToggle.addEventListener("change", (e) => {
-      isSmart = e.target.checked;
-      render();
+    document.getElementById("tempSlider").addEventListener("input", e => {
+      state.temp = parseFloat(e.target.value);
+      renderTopStats();
+    });
+    document.getElementById("ecSlider").addEventListener("input", e => {
+      state.ec = parseFloat(e.target.value);
+      renderTopStats();
+    });
+    document.getElementById("phSlider").addEventListener("input", e => {
+      state.ph = parseFloat(e.target.value);
+      renderTopStats();
+    });
+    document.getElementById("smartToggle").addEventListener("change", e => {
+      state.smartMode = e.target.checked;
+      log(state.smartMode ? "已切換至「環境連動」控制" : "已切換回「定時定量」控制");
+      renderTopStats();
     });
 
-    manualMistBtn.addEventListener("click", () => {
-      if (mistTimer) clearTimeout(mistTimer);
-      chamber.classList.add("misting");
-      chamberTitle.textContent = "正在霧化噴灑中…";
-      chamberSub.textContent = "幫浦加壓供水，根系表面形成微濕水膜";
-      manualMistBtn.disabled = true;
-      manualMistBtn.textContent = "噴霧中 (5 秒)";
-
-      mistTimer = setTimeout(() => {
-        chamber.classList.remove("misting");
-        chamberTitle.textContent = "待機呼吸中";
-        chamberSub.textContent = "根系暴露於空氣，維持高含氧狀態";
-        manualMistBtn.disabled = false;
-        manualMistBtn.textContent = "手動觸發噴霧測試";
-      }, 5000);
+    document.getElementById("refillBtn").addEventListener("click", () => {
+      if (state.water >= 4.95) return showToast("儲液桶已滿！");
+      if (state.cash < 10) return showToast("資金不足，無法補水！");
+      state.cash -= 10; state.expense += 10; state.water = 5.0;
+      log("已補滿 5L 儲液桶 (-$10)");
+      renderTopStats(); saveState();
     });
 
+    document.getElementById("btnClog").addEventListener("click", () => {
+      if (state.upgrades.nozzle && Math.random() < 0.3) {
+        return log("高壓精密噴頭成功防止了一次堵塞！", "good");
+      }
+      state.fault = "clog";
+      log("警告：偵測到噴頭微堵，霧化效率大幅下降！", "warn");
+      renderTopStats();
+    });
+
+    document.getElementById("btnPowerOut").addEventListener("click", () => {
+      state.fault = "power";
+      log(state.upgrades.solar ? "發生斷電！太陽能蓄電備援已接手供電。" : "警告：系統斷電，幫浦停止運轉！", "warn");
+      renderTopStats();
+    });
+
+    document.getElementById("btnFix").addEventListener("click", () => {
+      state.fault = null;
+      log("已排除異常並恢復正常運作。", "good");
+      renderTopStats();
+    });
+
+    document.getElementById("btnReset").addEventListener("click", () => {
+      localStorage.removeItem(SAVE_KEY);
+      location.reload();
+    });
+
+    // Canvas Mist Particle Engine
+    const canvas = document.getElementById("mistCanvas");
+    const ctx = canvas.getContext("2d");
+    const chamberWrap = document.getElementById("chamberWrap");
+    let particles = [];
+    let isHoldingMist = false;
+    let pressure = 0;
+    let mouse = { x: -100, y: -100 };
+
+    function resizeCanvas() {
+      canvas.width = chamberWrap.clientWidth;
+      canvas.height = chamberWrap.clientHeight;
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    chamberWrap.addEventListener("mousemove", e => {
+      const rect = canvas.getBoundingClientRect();
+      mouse.x = e.clientX - rect.left;
+      mouse.y = e.clientY - rect.top;
+    });
+    chamberWrap.addEventListener("mouseleave", () => { mouse.x = -100; mouse.y = -100; });
+
+    const holdBtn = document.getElementById("holdMistBtn");
+    const startHold = () => { if (state.water > 0.05 && state.fault !== "power") { isHoldingMist = true; chamberWrap.classList.add("shake"); } };
+    const endHold = () => { isHoldingMist = false; chamberWrap.classList.remove("shake"); };
+    holdBtn.addEventListener("mousedown", startHold);
+    holdBtn.addEventListener("touchstart", e => { e.preventDefault(); startHold(); });
+    window.addEventListener("mouseup", endHold);
+    window.addEventListener("touchend", endHold);
+
+    function spawnMist(count) {
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x: Math.random() * canvas.width,
+          y: 12 + Math.random() * 16,
+          vx: (Math.random() - 0.5) * 1.4,
+          vy: 1.2 + Math.random() * 2.1,
+          r: 2.5 + Math.random() * 4.5,
+          a: 0.45 + Math.random() * 0.35
+        });
+      }
+    }
+
+    function animateCanvas() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Draw simple roots
+      ctx.strokeStyle = state.fault ? "#b79e7c" : "#ffffff";
+      ctx.lineWidth = 2.5;
+      for (let i = 1; i <= 4; i++) {
+        const rx = (canvas.width / 5) * i;
+        ctx.beginPath();
+        ctx.moveTo(rx, 0);
+        ctx.quadraticCurveTo(rx - 10, 55, rx + 5, 110);
+        ctx.moveTo(rx, 25);
+        ctx.quadraticCurveTo(rx + 18, 65, rx + 10, 125);
+        ctx.stroke();
+      }
+
+      if (isHoldingMist && state.water > 0) {
+        pressure = Math.min(100, pressure + 3.5);
+        const factor = state.fault === "clog" ? 0.3 : 1;
+        spawnMist(Math.ceil(4 * factor));
+        const waterCost = state.upgrades.nozzle ? 0.004 : 0.007;
+        state.water = Math.max(0, state.water - waterCost);
+        document.getElementById("hudState").textContent = "加壓噴霧中…";
+      } else {
+        pressure = Math.max(0, pressure - 4);
+        if (Math.random() < 0.08 && !state.fault && state.water > 0) spawnMist(1);
+        document.getElementById("hudState").textContent = state.fault ? "系統異常中" : "待機呼吸中";
+      }
+
+      document.getElementById("uiPressure").textContent = `壓力：${Math.round(pressure)} psi`;
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        const dx = p.x - mouse.x;
+        const dy = p.y - mouse.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 48) {
+          p.vx += (dx / dist) * 0.45;
+          p.vy += (dy / dist) * 0.45;
+        }
+        p.x += p.vx;
+        p.y += p.vy;
+        p.a -= 0.008;
+        if (p.a <= 0 || p.y > canvas.height) {
+          particles.splice(i, 1);
+          continue;
+        }
+        ctx.fillStyle = `rgba(43, 122, 155, ${p.a})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      requestAnimationFrame(animateCanvas);
+    }
+
+    // Main Game Loop (every 1s)
     setInterval(() => {
-      if (remainingSec > 0) {
-        remainingSec -= 1;
-        countdownEl.textContent = formatTime(remainingSec);
+      if (state.upgrades.autoChem) {
+        state.ec += (1.5 - state.ec) * 0.35;
+        state.ph += (6.0 - state.ph) * 0.35;
+      }
+
+      let changed = false;
+      const chemOk = state.ec >= 1.2 && state.ec <= 2.0 && state.ph >= 5.5 && state.ph <= 6.5;
+
+      state.slots.forEach(s => {
+        if (!s) return;
+        const crop = CROPS[s.cropId];
+        if (s.progress < crop.growSec) {
+          const speed = (state.fault === "power" && !state.upgrades.solar) ? 0.15 : (state.smartMode ? 1.25 : 1.0);
+          s.progress += speed;
+
+          // Quality impact
+          if (state.fault === "clog" || (state.fault === "power" && !state.upgrades.solar)) {
+            s.quality = Math.max(20, s.quality - 4.5);
+          } else if (state.temp > crop.heatTol && !state.smartMode) {
+            s.quality = Math.max(30, s.quality - 2.0);
+          } else if (crop.strictChem && !chemOk) {
+            s.quality = Math.max(40, s.quality - 2.2);
+          } else if (isHoldingMist && s.quality < 100) {
+            s.quality = Math.min(100, s.quality + 1.5);
+          }
+          changed = true;
+        }
+      });
+
+      if (changed || isHoldingMist) {
+        renderSlots();
+        renderTopStats();
+        saveState();
       }
     }, 1000);
 
-    render();
+    // Init
+    loadSave();
+    renderMarket();
+    renderUpgrades();
+    renderAchievements();
+    renderSlots();
+    renderTopStats();
+    animateCanvas();
+    log("系統啟動完成，已載入後院實測參數。");
   </script>
 </body>
 </html>

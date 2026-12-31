@@ -3,76 +3,89 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>自動化霧耕系統｜完整終極版</title>
+  <title>自動化霧耕系統｜v5.0 終極災害版（全自動版）</title>
   <style>
     :root {
       --bg: #f3f6f4; --card: #fff; --text: #1b2721; --muted: #5a6d63;
       --border: #dce5df; --accent: #246a47; --accent-soft: #e6f2ec;
-      --warn: #c75c24; --warn-soft: #fdf0e8; --water: #2b7a9b;
-      --gold: #b8860b; --gold-soft: #fcf7e3; --purple: #6b46a8; --purple-soft: #f2ecfa;
+      --warn: #c75c24; --warn-soft: #fdf0e8; --danger: #b91c1c; --danger-soft: #fef2f2;
+      --water: #2b7a9b; --gold: #b8860b; --gold-soft: #fcf7e3;
+      --purple: #6b46a8; --purple-soft: #f2ecfa;
     }
     body.theme-noon { --bg: #f8f3ec; --card: #fffcf8; --border: #e8dccb; }
     body.theme-night {
       --bg: #121916; --card: #1a241f; --text: #e6efe9; --muted: #8fa397;
       --border: #2a3831; --accent-soft: #1e382b; --warn-soft: #3b2419;
-      --gold-soft: #362e14; --purple-soft: #2b2040;
+      --danger-soft: #3b1818; --gold-soft: #362e14; --purple-soft: #2b2040;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif;
-      background: var(--bg); color: var(--text); padding: 16px; line-height: 1.45;
-      transition: background 0.4s ease, color 0.3s ease;
+      background: var(--bg); color: var(--text); padding: 14px 14px 64px; line-height: 1.45;
+      transition: background 0.45s ease, color 0.3s ease;
     }
-    .container { max-width: 1100px; margin: 0 auto; }
+    .container { max-width: 1120px; margin: 0 auto; }
     header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
-    h1 { font-size: 1.35rem; }
+    h1 { font-size: 1.35rem; letter-spacing: -0.02em; }
     .badges { display: flex; flex-wrap: wrap; gap: 6px; }
     .badge { padding: 4px 10px; border-radius: 99px; font-size: 0.78rem; font-weight: 600; background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(36,106,71,0.25); }
     .badge.warn { background: var(--warn-soft); color: var(--warn); border-color: rgba(199,92,36,0.3); }
+    .badge.danger { background: var(--danger-soft); color: var(--danger); border-color: rgba(185,28,28,0.35); }
     .badge.purple { background: var(--purple-soft); color: var(--purple); border-color: rgba(107,70,168,0.25); }
 
-    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 10px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 10px; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; transition: background 0.3s ease; }
-    .label { font-size: 0.75rem; color: var(--muted); font-weight: 600; }
-    .val { font-size: 1.35rem; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .label { font-size: 0.74rem; color: var(--muted); font-weight: 600; }
+    .val { font-size: 1.3rem; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .mini-bar { height: 6px; background: rgba(128,148,136,0.22); border-radius: 99px; overflow: hidden; margin-top: 5px; }
+    .mini-bar-fill { height: 100%; background: var(--water); transition: width 0.25s ease; }
 
-    .ticker { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; margin-bottom: 10px; font-size: 0.83rem; }
+    .ticker { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; margin-bottom: 10px; font-size: 0.8rem; }
     .up { color: var(--accent); font-weight: 700; }
     .down { color: var(--warn); font-weight: 700; }
 
-    .order-bar { background: var(--gold-soft); border: 1px solid rgba(184,134,11,0.35); border-radius: 10px; padding: 8px 12px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; font-size: 0.84rem; gap: 8px; }
+    .order-bar { background: var(--gold-soft); border: 1px solid rgba(184,134,11,0.35); border-radius: 10px; padding: 8px 12px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; font-size: 0.83rem; gap: 8px; }
 
-    .btn { border: none; border-radius: 8px; padding: 7px 12px; font-size: 0.82rem; font-weight: 600; cursor: pointer; background: var(--accent); color: #fff; }
+    .btn { border: none; border-radius: 8px; padding: 7px 11px; font-size: 0.8rem; font-weight: 600; cursor: pointer; background: var(--accent); color: #fff; transition: 0.15s; }
+    .btn:active { transform: scale(0.97); }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn-outline { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
     .btn-purple { background: var(--purple); }
     .btn-water { background: var(--water); touch-action: none; user-select: none; }
-    .btn-warn { background: var(--warn-soft); color: var(--warn); border: 1px solid rgba(199,92,36,0.35); }
 
     .workspace { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
-    @media (max-width: 780px) { .workspace { grid-template-columns: 1fr; } }
+    @media (max-width: 820px) { .workspace { grid-template-columns: 1fr; } }
+
     .slots-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-    .slot { border: 1px solid var(--border); border-radius: 9px; padding: 9px; background: var(--bg); font-size: 0.8rem; display: flex; flex-direction: column; justify-content: space-between; min-height: 125px; }
+    .slot { border: 1px solid var(--border); border-radius: 9px; padding: 9px; background: var(--bg); font-size: 0.78rem; display: flex; flex-direction: column; justify-content: space-between; min-height: 132px; }
     .slot.ready { border-color: var(--accent); background: var(--accent-soft); }
-    .plant-box { display: flex; justify-content: center; align-items: flex-end; height: 38px; margin: 2px 0; }
+    .plant-box { display: flex; justify-content: center; align-items: flex-end; height: 40px; margin: 2px 0; }
     .progress { height: 6px; background: rgba(128,148,136,0.25); border-radius: 99px; overflow: hidden; margin: 5px 0; }
     .progress-fill { height: 100%; background: var(--accent); transition: width 0.25s linear; }
 
-    #mistCanvas { width: 100%; height: 170px; background: linear-gradient(180deg, rgba(220,238,229,0.55), rgba(190,218,204,0.45)); border: 1px solid var(--border); border-radius: 9px; display: block; margin-bottom: 8px; }
+    #mistCanvas { width: 100%; height: 185px; background: linear-gradient(180deg, rgba(220,238,229,0.55), rgba(190,218,204,0.45)); border: 1px solid var(--border); border-radius: 9px; display: block; margin-bottom: 8px; }
+    .shake-hard { animation: tornadoShake 0.12s infinite; border-color: var(--danger) !important; }
+    @keyframes tornadoShake {
+      0%,100% { transform: translate(0, 0) rotate(0deg); }
+      25% { transform: translate(-3px, 2px) rotate(-0.6deg); }
+      75% { transform: translate(3px, -2px) rotate(0.6deg); }
+    }
 
     .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-    .tab-btn { padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); cursor: pointer; font-size: 0.82rem; font-weight: 600; color: var(--muted); }
+    .tab-btn { padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); cursor: pointer; font-size: 0.8rem; font-weight: 600; color: var(--muted); }
     .tab-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
     .panel { display: none; }
     .panel.active { display: block; }
     .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
-    .item-box { border: 1px solid var(--border); border-radius: 9px; padding: 10px; background: var(--bg); display: flex; flex-direction: column; justify-content: space-between; gap: 8px; font-size: 0.82rem; }
-    .bar-row { margin-bottom: 8px; font-size: 0.82rem; }
+    .item-box { border: 1px solid var(--border); border-radius: 9px; padding: 10px; background: var(--bg); display: flex; flex-direction: column; justify-content: space-between; gap: 8px; font-size: 0.8rem; }
+    .bar-row { margin-bottom: 8px; font-size: 0.8rem; }
     .bar-head { display: flex; justify-content: space-between; margin-bottom: 2px; }
     .bar-track { height: 9px; background: rgba(128,148,136,0.2); border-radius: 99px; overflow: hidden; }
     .bar-fill { height: 100%; }
-    .log-box { font-family: monospace; font-size: 0.76rem; background: #18211c; color: #d5e5dc; border-radius: 8px; padding: 10px; height: 115px; overflow-y: auto; margin-top: 10px; }
-    #toast { position: fixed; top: 16px; right: 16px; background: #1b2721; color: #fff; padding: 10px 14px; border-radius: 8px; font-size: 0.82rem; opacity: 0; pointer-events: none; transition: 0.25s; z-index: 99; }
+    .log-box { font-family: ui-monospace, monospace; font-size: 0.74rem; background: #161f1a; color: #d5e5dc; border-radius: 8px; padding: 10px; height: 125px; overflow-y: auto; margin-top: 10px; line-height: 1.5; }
+    .log-bad { color: #f87171; font-weight: 700; }
+    .log-good { color: #86efac; }
+    #toast { position: fixed; top: 16px; right: 16px; background: #1b2721; color: #fff; padding: 10px 14px; border-radius: 8px; font-size: 0.82rem; font-weight: 600; opacity: 0; pointer-events: none; transition: 0.25s; z-index: 999; box-shadow: 0 8px 24px rgba(0,0,0,0.25); }
     #toast.show { opacity: 1; }
   </style>
 </head>
@@ -80,10 +93,11 @@
 <div class="container">
   <header>
     <div>
-      <h1>自動化霧耕系統｜完整終極版</h1>
-      <div style="font-size:0.8rem; color:var(--muted);">已啟用自動日夜輪替、天氣事件、行情波動、訂單重生與即時財務報表</div>
+      <h1>自動化霧耕系統｜v5.0 終極災害版</h1>
+      <div style="font-size:0.78rem; color:var(--muted);">1 分鐘時段・滿 10 天換一季・季節專屬 7 種天氣・災害全場報銷風險・6 種作物</div>
     </div>
     <div class="badges">
+      <span class="badge" id="seasonBadge">季節：春季 (第 1/10 天)</span>
       <span class="badge" id="weatherBadge">天氣：晴朗穩定 (30s)</span>
       <span class="badge purple" id="rpBadge">研發點數：2 RP</span>
       <span class="badge" id="sysBadge">系統正常</span>
@@ -91,15 +105,35 @@
   </header>
 
   <div class="grid-4">
-    <div class="card"><div class="label">目前資金</div><div class="val" id="uiCash">$300</div><div class="label" id="uiNet">累計淨利：$0</div></div>
-    <div class="card"><div class="label">儲液桶水位 (5L)</div><div class="val" id="uiWater">5.0 L</div><button class="btn btn-outline" style="margin-top:4px; padding:4px 8px; font-size:0.74rem;" id="btnRefill">補滿 (-$10)</button></div>
-    <div class="card"><div class="label">氣溫 / 時段濕度</div><div class="val" id="uiTemp">28°C</div><div class="label" id="uiHum">早上・濕度 85% (20s)</div></div>
-    <div class="card"><div class="label">目前營養液配方</div><div class="val" style="font-size:1.05rem;" id="uiMix">標準均衡液</div><label style="font-size:0.76rem; cursor:pointer;"><input type="checkbox" id="smartToggle" /> 環境連動抗熱</label></div>
+    <div class="card">
+      <div class="label">目前資金</div>
+      <div class="val" id="uiCash">$300</div>
+      <div class="label" id="uiNet">累計淨利：$0</div>
+    </div>
+    <div class="card">
+      <div class="label">儲液桶水位 (5L) <span id="uiDrain" style="font-weight:400;">-0.03L/s</span></div>
+      <div class="val" id="uiWater">5.00 L</div>
+      <div class="mini-bar"><div class="mini-bar-fill" id="uiWaterBar" style="width:100%"></div></div>
+      <button class="btn btn-outline" style="margin-top:6px; padding:4px 8px; font-size:0.72rem;" id="btnRefill">補滿 (-$10)</button>
+    </div>
+    <div class="card">
+      <div class="label">氣溫 / 時段濕度</div>
+      <div class="val" id="uiTemp">24°C</div>
+      <div class="label" id="uiHum">早上・濕度 78% (60s)</div>
+    </div>
+    <div class="card">
+      <div class="label">營養液配方 / 預估收成率</div>
+      <div class="val" style="font-size:1.05rem;" id="uiMix">標準均衡液</div>
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.74rem; margin-top:2px;">
+        <span id="uiYield">預估收成率：100%</span>
+        <label style="cursor:pointer;"><input type="checkbox" id="smartToggle" /> 環境連動</label>
+      </div>
+    </div>
   </div>
 
   <div class="ticker">
     <div id="marketTicker">即時行情載入中...</div>
-    <button class="btn btn-outline" style="padding:4px 9px; font-size:0.76rem;" id="btnRefreshMarket">手動刷新行情</button>
+    <button class="btn btn-outline" style="padding:4px 9px; font-size:0.74rem;" id="btnRefreshMarket">手動刷新行情</button>
   </div>
 
   <div class="order-bar">
@@ -110,31 +144,30 @@
   <div class="workspace">
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-        <strong>霧化腔室（物理水霧）</strong>
-        <span style="font-size:0.76rem; color:var(--muted);" id="uiPressure">壓力：0 psi</span>
+        <strong>霧化腔室（物理水霧模擬）</strong>
+        <span style="font-size:0.75rem; color:var(--muted);" id="uiPressure">壓力：0 psi</span>
       </div>
       <canvas id="mistCanvas"></canvas>
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
         <button class="btn btn-water" id="holdBtn">長按加壓噴霧</button>
-        <button class="btn btn-warn" id="btnWeather">切換天氣</button>
         <button class="btn btn-outline" id="btnReset">重置存檔</button>
       </div>
     </div>
 
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:center;">
-        <strong>栽培槽位（動態生長・混種管理）</strong>
-        <span style="font-size:0.76rem; color:var(--muted);">熟透後 20 秒內採收保住 A+</span>
+        <strong>栽培槽位（動態 SVG・混種管理）</strong>
+        <span style="font-size:0.74rem; color:var(--muted);">熟透 20 秒內採收保住 A+</span>
       </div>
       <div class="slots-grid" id="slotsGrid"></div>
     </div>
   </div>
 
   <div class="tabs">
-    <button class="tab-btn active" data-t="market">1. 種子與行情</button>
+    <button class="tab-btn active" data-t="market">1. 種子與行情 (6種)</button>
     <button class="tab-btn" data-t="mix">2. 營養液配方</button>
-    <button class="tab-btn" data-t="bots">3. 自動化小幫手與升級</button>
-    <button class="tab-btn" data-t="rnd">4. R&amp;D 研發室</button>
+    <button class="tab-btn" data-t="bots">3. 設備與自動化 (5項)</button>
+    <button class="tab-btn" data-t="rnd">4. R&amp;D 研發室 (5項)</button>
     <button class="tab-btn" data-t="pnl">5. 財務分析報表</button>
   </div>
 
@@ -143,13 +176,13 @@
     <div class="panel" id="p-mix"><div class="grid-3" id="mixGrid"></div></div>
     <div class="panel" id="p-bots"><div class="grid-3" id="botsGrid"></div></div>
     <div class="panel" id="p-rnd">
-      <p style="font-size:0.8rem; color:var(--muted); margin-bottom:8px;">每次售出 <strong>特級 A+</strong> 作物可獲得 +1 RP。</p>
+      <p style="font-size:0.78rem; color:var(--muted); margin-bottom:8px;">每次售出 <strong>特級 A+</strong> 作物可獲得 +1 RP。</p>
       <div class="grid-3" id="rndGrid"></div>
     </div>
     <div class="panel" id="p-pnl">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
         <strong>即時收支結構分析</strong>
-        <button class="btn" id="btnExport">複製研究結算報告</button>
+        <button class="btn" id="btnExport">一鍵複製研究結算報告</button>
       </div>
       <div class="workspace" style="margin-bottom:0;">
         <div><div class="label" style="margin-bottom:6px;">收入來源</div><div id="pnlInc"></div></div>
@@ -164,65 +197,175 @@
 
 <script>
   const CROPS = {
-    waterSpinach: { id: "waterSpinach", name: "空心菜", cost: 20, base: 55, grow: 12 },
-    butterLettuce: { id: "butterLettuce", name: "奶油萵苣", cost: 45, base: 120, grow: 18 },
-    arugula: { id: "arugula", name: "芝麻葉", cost: 75, base: 210, grow: 24 }
+    waterSpinach: { id: "waterSpinach", name: "空心菜",   cost: 20,  base: 55,  grow: 12, prefSeason: "summer", tag: "夏+15%・快熟" },
+    bokChoy:      { id: "bokChoy",      name: "青江菜",   cost: 30,  base: 80,  grow: 15, prefSeason: "winter", tag: "耐寒抗濕" },
+    butterLettuce:{ id: "butterLettuce",name: "奶油萵苣", cost: 45,  base: 120, grow: 18, prefSeason: "spring", tag: "春秋穩定" },
+    basil:        { id: "basil",        name: "羅勒",     cost: 60,  base: 165, grow: 20, prefSeason: "summer", tag: "喜熱加速" },
+    arugula:      { id: "arugula",      name: "芝麻葉",   cost: 75,  base: 210, grow: 24, prefSeason: "autumn", tag: "精品高價" },
+    icePlant:     { id: "icePlant",     name: "冰花",     cost: 110, base: 320, grow: 30, prefSeason: "winter", tag: "冬季頂級" }
   };
+
   const MIXES = [
-    { id: "standard", name: "標準均衡液", extra: 0, desc: "穩定均衡，補水無額外費用。" },
-    { id: "growth", name: "促長高氮配方", extra: 6, desc: "補水 +$6，生長速度 +30%。" },
+    { id: "standard", name: "標準均衡液",   extra: 0, desc: "補水無額外費用，成長穩定。" },
+    { id: "growth",   name: "促長高氮配方", extra: 6, desc: "補水 +$6，生長速度 +30%。" },
     { id: "antiHeat", name: "抗熱強化配方", extra: 5, desc: "補水 +$5，高溫掉健康減半。" }
   ];
+
   const BOTS = [
-    { id: "nozzle", name: "高壓精密噴頭", cost: 120, desc: "省水 40%，大幅減少耗損。" },
-    { id: "autoHarvest", name: "自動採收小幫手", cost: 180, desc: "熟透 100% 自動採收賣出。" },
-    { id: "autoRefill", name: "自動補水小幫手", cost: 160, desc: "水位低於 1.5L 自動補滿。" }
-  ];
-  const RND = [
-    { id: "fastGrow", name: "快速生長基因", costRP: 1, desc: "所有作物生長速度永久 +20%。" },
-    { id: "brandBonus", name: "品牌溢價認證", costRP: 2, desc: "賣菜收購價永久 +20%。" },
-    { id: "heatGene", name: "耐熱品種改良", costRP: 2, desc: "高溫抗性大幅提升。" }
-  ];
-  const PERIODS = [
-    { id: "morning", label: "早上", temp: 28, hum: 85, cls: "" },
-    { id: "noon", label: "中午", temp: 36, hum: 78, cls: "theme-noon" },
-    { id: "night", label: "晚上", temp: 25, hum: 88, cls: "theme-night" }
+    { id: "nozzle",      name: "高壓精密霧化噴頭", cost: 120, desc: "耗水降低 40%，大幅減緩水位下降。" },
+    { id: "autoRefill",  name: "自動補水電磁閥",   cost: 160, desc: "水位低於 1.5L 時自動補滿至 5L。" },
+    { id: "autoHarvest", name: "自動採收機器手臂", cost: 180, desc: "作物熟透 100% 自動採收賣出。" },
+    { id: "dehumidifier",name: "溫室排風除濕模組", cost: 240, desc: "熱浪/梅雨折損減半，颱風/龍捲風災損機率減半。" },
+    { id: "solar",       name: "太陽能蓄電備援",   cost: 260, desc: "幫浦電費減半，降低颱風斷電損害。" }
   ];
 
+  const RND = [
+    { id: "fastGrow",   name: "快速生長基因", costRP: 1, desc: "所有作物生長速度永久 +20%。" },
+    { id: "brandBonus", name: "品牌溢價認證", costRP: 2, desc: "賣菜收購價永久 +20%。" },
+    { id: "heatGene",   name: "耐熱品種改良", costRP: 2, desc: "高溫抗性上限 +3°C。" },
+    { id: "highYield",  name: "高產收成育種", costRP: 3, desc: "基礎收成率永久 +15%。" },
+    { id: "resilient",  name: "根系抗逆強化", costRP: 3, desc: "缺水/梅雨/極端災害報銷機率大幅降低。" }
+  ];
+
+  const SEASONS = [
+    { id: "spring", label: "春季", baseTemp: 24, baseHum: 78, pool: [ {w:"normal", wt:45}, {w:"monsoon", wt:35}, {w:"tornado", wt:10}, {w:"drought", wt:10} ] },
+    { id: "summer", label: "夏季", baseTemp: 32, baseHum: 82, pool: [ {w:"normal", wt:30}, {w:"heatwave", wt:30}, {w:"typhoon", wt:20}, {w:"drought", wt:10}, {w:"tornado", wt:10} ] },
+    { id: "autumn", label: "秋季", baseTemp: 25, baseHum: 72, pool: [ {w:"normal", wt:50}, {w:"typhoon", wt:20}, {w:"drought", wt:20}, {w:"heatwave", wt:10} ] },
+    { id: "winter", label: "冬季", baseTemp: 17, baseHum: 68, pool: [ {w:"normal", wt:50}, {w:"coldsnap", wt:35}, {w:"drought", wt:15} ] }
+  ];
+
+  const PERIODS = [
+    { id: "morning", label: "早上", dTemp: 0,  dHum: 0,  cls: "" },
+    { id: "noon",    label: "中午", dTemp: 5,  dHum: -6, cls: "theme-noon" },
+    { id: "night",   label: "晚上", dTemp: -3, dHum: 6,  cls: "theme-night" }
+  ];
+
+  const WEATHER_INFO = {
+    normal:   { label: "晴朗穩定",   dT: 0,  dH: 0,   yieldMod: 1.00, drainMult: 1.0, badge: "" },
+    heatwave: { label: "酷熱熱浪",   dT: 4,  dH: -10, yieldMod: 0.75, drainMult: 1.5, badge: "warn" },
+    monsoon:  { label: "梅雨高濕",   dT: -2, dH: 18,  yieldMod: 0.85, drainMult: 0.8, badge: "warn" },
+    drought:  { label: "乾旱缺水",   dT: 2,  dH: -22, yieldMod: 0.80, drainMult: 2.0, badge: "danger" },
+    typhoon:  { label: "強烈颱風",   dT: -3, dH: 22,  yieldMod: 0.70, drainMult: 0.7, badge: "danger" },
+    tornado:  { label: "龍捲風警報", dT: -1, dH: 10,  yieldMod: 0.60, drainMult: 1.2, badge: "danger" },
+    coldsnap: { label: "寒流低溫",   dT: -8, dH: -5,  yieldMod: 0.90, drainMult: 0.8, badge: "warn" }
+  };
+
   let state = {
-    cash: 300, rp: 2, water: 5.0, temp: 28, hum: 85, smart: false,
-    periodIdx: 0, periodTimer: 20,
+    cash: 300, rp: 2, water: 5.0, temp: 24, hum: 78, smart: false,
+    seasonIdx: 0, dayCount: 1, periodIdx: 0, periodTimer: 60,
     weather: "normal", weatherTimer: 30,
     mixId: "standard", unlockedSlots: 2,
     slots: [null, null, null, null],
-    marketMult: { waterSpinach: 1.12, butterLettuce: 0.94, arugula: 1.21 },
+    marketMult: { waterSpinach: 1.05, bokChoy: 0.95, butterLettuce: 1.08, basil: 1.02, arugula: 1.15, icePlant: 1.0 },
     marketTimer: 25,
-    bots: { nozzle: false, autoHarvest: false, autoRefill: false },
-    rnd: { fastGrow: false, brandBonus: false, heatGene: false },
-    inc: { waterSpinach: 0, butterLettuce: 0, arugula: 0, orders: 0 },
+    bots: { nozzle: false, autoRefill: false, autoHarvest: false, dehumidifier: false, solar: false },
+    rnd: { fastGrow: false, brandBonus: false, heatGene: false, highYield: false, resilient: false },
+    inc: { waterSpinach: 0, bokChoy: 0, butterLettuce: 0, basil: 0, arugula: 0, icePlant: 0, orders: 0 },
     exp: { seeds: 0, water: 0, power: 0, bots: 0 },
     order: { cropId: "waterSpinach", bonus: 80, timeLeft: 45 },
     orderCooldown: 12,
-    powerTick: 0
+    powerTick: 0,
+    disasterCount: 0
   };
 
   function toast(msg) {
     const t = document.getElementById("toast");
     t.textContent = msg; t.classList.add("show");
-    setTimeout(() => t.classList.remove("show"), 2200);
+    setTimeout(() => t.classList.remove("show"), 2600);
   }
-  function log(msg) {
+  function log(msg, type = "") {
     const b = document.getElementById("logBox");
     const d = document.createElement("div");
-    d.textContent = `[${new Date().toTimeString().slice(0,8)}] ${msg}`;
+    d.innerHTML = `<span style="color:#7fa08d;">[${new Date().toTimeString().slice(0,8)}]</span> <span class="${type==='bad'?'log-bad':type==='good'?'log-good':''}">${msg}</span>`;
     b.prepend(d);
   }
+  function sum(obj) { return Object.values(obj).reduce((a,b) => a+b, 0); }
+
+  function applyEnv() {
+    const s = SEASONS[state.seasonIdx];
+    const p = PERIODS[state.periodIdx];
+    const w = WEATHER_INFO[state.weather];
+    document.body.className = p.cls;
+    state.temp = Math.max(8, Math.min(42, s.baseTemp + p.dTemp + w.dT));
+    state.hum = Math.max(35, Math.min(99, s.baseHum + p.dHum + w.dH));
+  }
+
+  function calcYieldRate(cropId = null) {
+    const w = WEATHER_INFO[state.weather];
+    let mod = w.yieldMod;
+    if (mod < 1.0 && state.bots.dehumidifier && (state.weather === "heatwave" || state.weather === "monsoon" || state.weather === "typhoon" || state.weather === "tornado")) {
+      mod = 1 - (1 - mod) * 0.5;
+    }
+    if (state.weather === "heatwave" && state.smart) mod = Math.min(1.0, mod + 0.15);
+    if (state.rnd.highYield) mod += 0.15;
+
+    if (cropId) {
+      const sId = SEASONS[state.seasonIdx].id;
+      if (cropId === "waterSpinach" && sId === "summer") mod += 0.15;
+      if (cropId === "bokChoy" && (sId === "winter" || state.weather === "monsoon" || state.weather === "coldsnap")) mod = Math.max(mod, 1.05);
+      if (cropId === "icePlant" && (sId === "winter" || state.weather === "coldsnap")) mod += 0.15;
+    }
+    return mod;
+  }
+
   function sellPrice(id) {
     const brand = state.rnd.brandBonus ? 1.2 : 1;
-    const heat = state.temp >= 35 ? 1.15 : 1;
-    return Math.round(CROPS[id].base * state.marketMult[id] * brand * heat);
+    const yieldMult = calcYieldRate(id);
+    return Math.round(CROPS[id].base * state.marketMult[id] * brand * yieldMult);
   }
-  function sum(obj) { return Object.values(obj).reduce((a,b) => a+b, 0); }
+
+  function pickSeasonalWeather() {
+    const s = SEASONS[state.seasonIdx];
+    const total = s.pool.reduce((a, b) => a + b.wt, 0);
+    let r = Math.random() * total;
+    for (const item of s.pool) {
+      r -= item.wt;
+      if (r <= 0) { state.weather = item.w; break; }
+    }
+    state.weatherTimer = 30;
+    applyEnv();
+    const wLabel = WEATHER_INFO[state.weather].label;
+    log(`天氣更替（${s.label}）：${wLabel}（${state.temp}°C / ${state.hum}%）`, (state.weather === "typhoon" || state.weather === "tornado" || state.weather === "drought") ? "bad" : "");
+
+    if (state.weather === "typhoon") {
+      Object.keys(state.marketMult).forEach(k => state.marketMult[k] = Math.max(state.marketMult[k], 1.35 + Math.random() * 0.2));
+      log("受颱風影響，市場菜價飆漲！", "bad");
+      triggerDisasterCheck("typhoon");
+    } else if (state.weather === "tornado") {
+      triggerDisasterCheck("tornado");
+    }
+  }
+
+  function triggerDisasterCheck(type) {
+    const hasCrops = state.slots.some(Boolean);
+    if (!hasCrops) return;
+    let chance = 0;
+    if (type === "typhoon") chance = 0.12;
+    if (type === "tornado") chance = 0.25;
+    if (type === "drought") chance = 0.15;
+
+    if (state.bots.dehumidifier && (type === "typhoon" || type === "tornado")) chance *= 0.5;
+    if (state.bots.solar && type === "typhoon") chance *= 0.7;
+    if (state.rnd.resilient) chance *= 0.35;
+
+    if (Math.random() < chance) {
+      state.slots = [null, null, null, null];
+      state.disasterCount++;
+      const reason = WEATHER_INFO[type].label;
+      log(`⚠ 極端災損：【${reason}】導致全場所有蔬菜毀損報銷！（已觸發 ${state.disasterCount} 次）`, "bad");
+      toast(`災損警報：${reason}摧毀了所有蔬菜！`);
+      renderAll();
+    }
+  }
+
+  function spawnOrder() {
+    const ids = Object.keys(CROPS);
+    const cid = ids[Math.floor(Math.random() * ids.length)];
+    const bonus = 75 + Math.floor(Math.random() * 60);
+    state.order = { cropId: cid, bonus, timeLeft: 45 };
+    log(`新社區訂單：交付 1 株「${CROPS[cid].name}」獎金 +$${bonus}`, "good");
+    toast(`新訂單：${CROPS[cid].name} (+$${bonus})`);
+  }
 
   function plantSvg(pct, quality) {
     const color = quality < 60 ? "#c8a33a" : "#2e8b57";
@@ -231,50 +374,44 @@
     return `<svg width="42" height="36" viewBox="0 0 42 36"><path d="M21 32 V12" stroke="${color}" stroke-width="3.5"/><ellipse cx="12" cy="18" rx="9" ry="5" transform="rotate(-25 12 18)" fill="${color}"/><ellipse cx="30" cy="18" rx="9" ry="5" transform="rotate(25 30 18)" fill="${color}"/><circle cx="21" cy="12" r="7" fill="${color}"/></svg>`;
   }
 
-  function applyEnv() {
-    const p = PERIODS[state.periodIdx];
-    document.body.className = p.cls;
-    let t = p.temp, h = p.hum;
-    if (state.weather === "heatwave") { t += 4; h = Math.max(60, h - 10); }
-    if (state.weather === "monsoon") { t -= 2; h = 95; }
-    state.temp = t; state.hum = h;
-  }
-
-  function spawnOrder() {
-    const ids = Object.keys(CROPS);
-    const cid = ids[Math.floor(Math.random() * ids.length)];
-    const bonus = 70 + Math.floor(Math.random() * 55);
-    state.order = { cropId: cid, bonus, timeLeft: 45 };
-    log(`新社區訂單：交付 1 株「${CROPS[cid].name}」獎金 +$${bonus}`);
-    toast(`新訂單：${CROPS[cid].name} (+$${bonus})`);
-  }
-
-  function cycleWeather(manual = false) {
-    const list = ["normal", "heatwave", "monsoon"];
-    state.weather = manual ? list[(list.indexOf(state.weather) + 1) % list.length] : list[Math.floor(Math.random() * list.length)];
-    state.weatherTimer = 30;
-    applyEnv();
-    const wLabel = { normal: "晴朗穩定", heatwave: "酷熱熱浪", monsoon: "梅雨高濕" }[state.weather];
-    log(`天氣更替：${wLabel}（目前 ${state.temp}°C / ${state.hum}%）`);
+  function calcDrainPerSec() {
+    const activeCount = state.slots.filter(Boolean).length;
+    const base = 0.03 + activeCount * 0.025;
+    const heatMult = state.temp >= 35 ? 1.4 : 1.0;
+    const wMult = WEATHER_INFO[state.weather].drainMult;
+    const nozzleMult = state.bots.nozzle ? 0.6 : 1.0;
+    return base * heatMult * wMult * nozzleMult;
   }
 
   function renderAll() {
+    const s = SEASONS[state.seasonIdx];
+    const p = PERIODS[state.periodIdx];
+    const w = WEATHER_INFO[state.weather];
+
+    document.getElementById("seasonBadge").textContent = `季節：${s.label} (第 ${state.dayCount}/10 天)`;
+    const wb = document.getElementById("weatherBadge");
+    wb.textContent = `天氣：${w.label} (${state.weatherTimer}s)`;
+    wb.className = `badge ${w.badge}`;
+    document.getElementById("rpBadge").textContent = `研發點數：${state.rp} RP`;
+
+    const sys = document.getElementById("sysBadge");
+    if (state.water <= 0.05) { sys.className = "badge danger"; sys.textContent = "缺水停擺中"; }
+    else if (state.weather === "tornado" || state.weather === "typhoon") { sys.className = "badge danger"; sys.textContent = "極端災害警戒"; }
+    else if (state.temp >= 35 && !state.smart) { sys.className = "badge warn"; sys.textContent = "高溫警戒 (>35°C)"; }
+    else { sys.className = "badge"; sys.textContent = "系統正常"; }
+
     document.getElementById("uiCash").textContent = `$${Math.round(state.cash)}`;
     const net = Math.round(sum(state.inc) - sum(state.exp));
     document.getElementById("uiNet").textContent = `累計淨利：${net >= 0 ? "+" : ""}$${net}`;
-    document.getElementById("uiWater").textContent = `${state.water.toFixed(1)} L`;
-    const p = PERIODS[state.periodIdx];
+    document.getElementById("uiWater").textContent = `${state.water.toFixed(2)} L`;
+    document.getElementById("uiWaterBar").style.width = `${Math.max(0, Math.min(100, (state.water / 5) * 100))}%`;
+    document.getElementById("uiDrain").textContent = `-${calcDrainPerSec().toFixed(2)}L/s`;
     document.getElementById("uiTemp").textContent = `${state.temp}°C`;
     document.getElementById("uiHum").textContent = `${p.label}・濕度 ${state.hum}% (${state.periodTimer}s)`;
     document.getElementById("uiMix").textContent = MIXES.find(x => x.id === state.mixId).name;
-    document.getElementById("rpBadge").textContent = `研發點數：${state.rp} RP`;
-    const wMap = { normal: "晴朗穩定", heatwave: "酷熱熱浪 (+4°C)", monsoon: "梅雨高濕 (95%)" };
-    document.getElementById("weatherBadge").textContent = `天氣：${wMap[state.weather]} (${state.weatherTimer}s)`;
-    document.getElementById("btnRefill").textContent = `補滿 (-$${10 + MIXES.find(x=>x.id===state.mixId).extra})`;
-
-    const sys = document.getElementById("sysBadge");
-    if (state.temp >= 35 && !state.smart) { sys.className = "badge warn"; sys.textContent = "高溫警戒 (>35°C)"; }
-    else { sys.className = "badge"; sys.textContent = "系統正常"; }
+    document.getElementById("uiYield").textContent = `預估收成率：${Math.round(calcYieldRate() * 100)}%`;
+    const refillExtra = state.weather === "drought" ? 5 : 0;
+    document.getElementById("btnRefill").textContent = `補滿 (-$${10 + MIXES.find(x=>x.id===state.mixId).extra + refillExtra})`;
 
     document.getElementById("marketTicker").innerHTML = `<strong>即時行情 (${state.marketTimer}s)：</strong>` +
       Object.values(CROPS).map(c => {
@@ -290,21 +427,23 @@
       document.getElementById("orderTimer").textContent = `${state.orderCooldown}s`;
     }
 
-    document.getElementById("slotsGrid").innerHTML = state.slots.map((s, i) => {
-      if (i >= state.unlockedSlots) return `<div class="slot" style="opacity:0.6; align-items:center; justify-content:center;">槽位 #${i+1} 未啟用<button class="btn btn-outline" style="margin-top:6px;" onclick="unlockSlot()">擴充 ($100)</button></div>`;
-      if (!s) return `<div class="slot"><strong>槽位 #${i+1}</strong><div style="color:var(--muted);">空置中</div><button class="btn btn-outline" onclick="switchTab('market')">去買種子</button></div>`;
-      const c = CROPS[s.cropId], pct = Math.min(100, (s.progress / c.grow) * 100), ready = pct >= 100;
+    document.getElementById("slotsGrid").innerHTML = state.slots.map((slot, i) => {
+      if (i >= state.unlockedSlots) return `<div class="slot" style="opacity:0.65; align-items:center; justify-content:center; text-align:center;">槽位 #${i+1} 未啟用<button class="btn btn-outline" style="margin-top:6px;" onclick="unlockSlot()">擴充 ($100)</button></div>`;
+      if (!slot) return `<div class="slot"><strong>槽位 #${i+1}</strong><div style="color:var(--muted);">空置中</div><button class="btn btn-outline" onclick="switchTab('market')">去買種子</button></div>`;
+      const c = CROPS[slot.cropId], pct = Math.min(100, (slot.progress / c.grow) * 100), ready = pct >= 100;
       return `<div class="slot ${ready?'ready':''}">
-        <strong>${c.name} (${s.quality>=85?'A+':'A'})</strong>
-        <div class="plant-box">${plantSvg(pct, s.quality)}</div>
+        <strong>${c.name} (${slot.quality>=85?'A+':'A'})</strong>
+        <div class="plant-box">${plantSvg(pct, slot.quality)}</div>
         <div class="progress"><div class="progress-fill" style="width:${pct}%"></div></div>
-        ${ready ? `<button class="btn" style="width:100%;" onclick="harvest(${i})">採收賣出</button>` : `<span style="color:var(--muted);">生長 ${Math.round(pct)}%</span>`}
+        ${ready ? `<button class="btn" style="width:100%;" onclick="harvest(${i})">採收 ($${sellPrice(slot.cropId)})</button>` : `<span style="color:var(--muted);">生長 ${Math.round(pct)}%・健康 ${Math.round(slot.quality)}%</span>`}
       </div>`;
     }).join("");
 
     document.getElementById("marketGrid").innerHTML = Object.values(CROPS).map(c => `
-      <div class="item-box"><div><strong>${c.name}</strong><div style="color:var(--muted);">收購價 $${sellPrice(c.id)} ｜ 熟成 ${c.grow}s</div></div>
-      <div style="display:flex; justify-content:space-between; align-items:center;"><strong>$${c.cost}</strong><button class="btn" onclick="plant('${c.id}')">種植</button></div></div>`).join("");
+      <div class="item-box">
+        <div><strong>${c.name}</strong> <span style="font-size:0.7rem; color:var(--accent);">[${c.tag}]</span><div style="color:var(--muted); margin-top:2px;">目前賣價 $${sellPrice(c.id)} ｜ 熟成 ${c.grow}s</div></div>
+        <div style="display:flex; justify-content:space-between; align-items:center;"><strong>$${c.cost}</strong><button class="btn" onclick="plant('${c.id}')">種植</button></div>
+      </div>`).join("");
 
     document.getElementById("mixGrid").innerHTML = MIXES.map(m => `
       <div class="item-box"><div><strong>${m.name}</strong><div style="color:var(--muted);">${m.desc}</div></div>
@@ -320,7 +459,7 @@
 
     const iMax = Math.max(1, sum(state.inc)), eMax = Math.max(1, sum(state.exp));
     const bar = (lbl, v, max, col) => `<div class="bar-row"><div class="bar-head"><span>${lbl}</span><strong>$${Math.round(v)}</strong></div><div class="bar-track"><div class="bar-fill" style="width:${(v/max)*100}%; background:${col};"></div></div></div>`;
-    document.getElementById("pnlInc").innerHTML = bar("空心菜", state.inc.waterSpinach, iMax, "#246a47") + bar("奶油萵苣", state.inc.butterLettuce, iMax, "#2b7a9b") + bar("芝麻葉", state.inc.arugula, iMax, "#6b46a8") + bar("訂單獎金", state.inc.orders, iMax, "#b8860b");
+    document.getElementById("pnlInc").innerHTML = Object.values(CROPS).map(c => bar(c.name, state.inc[c.id], iMax, "#246a47")).join("") + bar("訂單獎金", state.inc.orders, iMax, "#b8860b");
     document.getElementById("pnlExp").innerHTML = bar("種子成本", state.exp.seeds, eMax, "#5a6d63") + bar("補水配方", state.exp.water, eMax, "#2b7a9b") + bar("幫浦電費", state.exp.power, eMax, "#c75c24") + bar("設備與小幫手", state.exp.bots, eMax, "#3d4f45");
   }
 
@@ -340,8 +479,8 @@
     if (i === -1) return toast("沒有空槽位");
     if (state.cash < CROPS[id].cost) return toast("資金不足");
     state.cash -= CROPS[id].cost; state.exp.seeds += CROPS[id].cost;
-    state.slots[i] = { cropId: id, progress: 0, quality: 100 };
-    log(`種下 ${CROPS[id].name} -$${CROPS[id].cost}`); renderAll();
+    state.slots[i] = { cropId: id, progress: 0, quality: 100, readyAge: 0 };
+    log(`種下「${CROPS[id].name}」-$${CROPS[id].cost}`); renderAll();
   };
   window.harvest = (i, auto = false) => {
     const s = state.slots[i]; if (!s) return;
@@ -350,10 +489,10 @@
     if (s.quality >= 85) state.rp += 1;
     if (state.order && state.order.cropId === s.cropId) {
       state.cash += state.order.bonus; state.inc.orders += state.order.bonus;
-      log(`完成訂單！額外 +$${state.order.bonus}`); toast(`訂單達成 +$${state.order.bonus}`);
+      log(`完成訂單！額外 +$${state.order.bonus}`, "good"); toast(`訂單達成 +$${state.order.bonus}`);
       state.order = null; state.orderCooldown = 12;
     }
-    log(`${auto?'[自動採收]':'售出'} ${CROPS[s.cropId].name} +$${p} (+1 RP)`);
+    log(`${auto?'[自動採收]':'售出'}「${CROPS[s.cropId].name}」+$${p}${s.quality>=85?' (+1 RP)':''}`, "good");
     state.slots[i] = null; renderAll();
   };
   window.setMix = id => { state.mixId = id; log(`切換配方：${MIXES.find(x=>x.id===id).name}`); renderAll(); };
@@ -361,13 +500,13 @@
     const b = BOTS.find(x => x.id === id);
     if (state.cash < b.cost) return toast("資金不足");
     state.cash -= b.cost; state.exp.bots += b.cost; state.bots[id] = true;
-    log(`已啟用【${b.name}】`); toast(`已啟用 ${b.name}`); renderAll();
+    log(`已啟用【${b.name}】`, "good"); toast(`已啟用 ${b.name}`); renderAll();
   };
   window.buyRnd = id => {
     const r = RND.find(x => x.id === id);
     if (state.rp < r.costRP) return toast("RP 不足");
     state.rp -= r.costRP; state.rnd[id] = true;
-    log(`完成研發【${r.name}】`); toast(`研發完成：${r.name}`); renderAll();
+    log(`完成研發【${r.name}】`, "good"); toast(`研發完成：${r.name}`); renderAll();
   };
 
   function refreshMarket() {
@@ -376,19 +515,20 @@
   }
   document.getElementById("btnRefreshMarket").onclick = refreshMarket;
   document.getElementById("btnRefill").onclick = () => {
-    const cost = 10 + MIXES.find(x => x.id === state.mixId).extra;
+    const extra = state.weather === "drought" ? 5 : 0;
+    const cost = 10 + MIXES.find(x => x.id === state.mixId).extra + extra;
     if (state.cash < cost) return toast("資金不足");
     state.cash -= cost; state.exp.water += cost; state.water = 5.0;
     log(`補滿 5L 儲液桶 -$${cost}`); renderAll();
   };
-  document.getElementById("btnWeather").onclick = () => { cycleWeather(true); renderAll(); };
   document.getElementById("smartToggle").onchange = e => { state.smart = e.target.checked; renderAll(); };
   document.getElementById("btnExport").onclick = () => {
-    const txt = `自動化霧耕報告｜總收入$${sum(state.inc)} 總支出$${sum(state.exp)} 淨利$${sum(state.inc)-sum(state.exp)} RP:${state.rp}`;
+    const txt = `自動化霧耕 v5.0 報告｜總收入$${sum(state.inc)} 總支出$${sum(state.exp)} 淨利$${sum(state.inc)-sum(state.exp)} RP:${state.rp} 災損次數:${state.disasterCount}`;
     navigator.clipboard.writeText(txt).then(() => toast("已複製研究報告！"));
   };
   document.getElementById("btnReset").onclick = () => location.reload();
 
+  // Canvas Physics
   const cv = document.getElementById("mistCanvas"), ctx = cv.getContext("2d");
   let pts = [], holding = false, press = 0;
   const hBtn = document.getElementById("holdBtn");
@@ -399,30 +539,64 @@
 
   function anim() {
     cv.width = cv.clientWidth; cv.height = cv.clientHeight;
+    cv.classList.toggle("shake-hard", state.weather === "tornado");
     ctx.clearRect(0, 0, cv.width, cv.height);
-    if (holding && state.water > 0) {
+    const windX = state.weather === "tornado" ? (Math.sin(Date.now() / 80) * 5) : state.weather === "typhoon" ? 2.5 : 0;
+
+    if (holding && state.water > 0 && state.weather !== "tornado") {
       press = Math.min(100, press + 4);
       state.water = Math.max(0, state.water - (state.bots.nozzle ? 0.004 : 0.008));
       for (let i = 0; i < 4; i++) pts.push({ x: Math.random() * cv.width, y: 10, vy: 2 + Math.random() * 2, a: 0.7 });
     } else press = Math.max(0, press - 4);
+
+    if (state.weather === "tornado" || state.weather === "typhoon") {
+      pts.push({ x: Math.random() * cv.width, y: Math.random() * cv.height, vy: 1, a: 0.5 });
+    }
+
     document.getElementById("uiPressure").textContent = `壓力：${Math.round(press)} psi`;
-    pts.forEach(p => { p.y += p.vy; p.a -= 0.015; ctx.fillStyle = `rgba(43,122,155,${p.a})`; ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, 7); ctx.fill(); });
+    pts.forEach(p => {
+      p.x += windX; p.y += p.vy; p.a -= 0.015;
+      ctx.fillStyle = `rgba(43,122,155,${p.a})`;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, 7); ctx.fill();
+    });
     pts = pts.filter(p => p.a > 0 && p.y < cv.height);
     requestAnimationFrame(anim);
   }
 
+  // Main Loop (1s)
   setInterval(() => {
+    // 1. 時段 (60s) 與 滿 10 天換一季
     state.periodTimer--;
     if (state.periodTimer <= 0) {
-      state.periodIdx = (state.periodIdx + 1) % PERIODS.length;
-      state.periodTimer = 20; applyEnv();
-      log(`時段切換：現在是「${PERIODS[state.periodIdx].label}」(${state.temp}°C)`);
+      state.periodTimer = 60;
+      state.periodIdx++;
+      if (state.periodIdx >= PERIODS.length) {
+        state.periodIdx = 0;
+        state.dayCount++;
+        if (state.dayCount > 10) {
+          state.dayCount = 1;
+          state.seasonIdx = (state.seasonIdx + 1) % SEASONS.length;
+          log(`季節更替：滿 10 天，正式進入【${SEASONS[state.seasonIdx].label}】！`, "good");
+          pickSeasonalWeather();
+        } else {
+          applyEnv();
+          log(`新的一天開始：${SEASONS[state.seasonIdx].label} 第 ${state.dayCount}/10 天 (${state.temp}°C)`);
+        }
+      } else {
+        applyEnv();
+        log(`時段切換：現在是「${PERIODS[state.periodIdx].label}」(${state.temp}°C)`);
+      }
     }
+
+    // 2. 天氣自動輪替 (只從合理季節抽選)
     state.weatherTimer--;
-    if (state.weatherTimer <= 0) cycleWeather(false);
+    if (state.weatherTimer <= 0) pickSeasonalWeather();
+
+    // 3. 市場行情刷新
     state.marketTimer--;
     if (state.marketTimer <= 0) refreshMarket();
 
+    // 4. 社區訂單倒數與自動重生
     if (state.order) {
       state.order.timeLeft--;
       if (state.order.timeLeft <= 0) { log("社區訂單已逾時失效。"); state.order = null; state.orderCooldown = 12; }
@@ -431,26 +605,58 @@
       if (state.orderCooldown <= 0) spawnOrder();
     }
 
+    // 5. 5L 儲液桶真實持續耗水
+    state.water = Math.max(0, state.water - calcDrainPerSec());
     if (state.bots.autoRefill && state.water < 1.5) {
-      state.water = 5; state.exp.water += 10; state.cash = Math.max(0, state.cash - 10);
-      log("[自動補水] 已補滿 5L");
+      const extra = state.weather === "drought" ? 5 : 0;
+      const cost = 10 + MIXES.find(x => x.id === state.mixId).extra + extra;
+      if (state.cash >= cost) {
+        state.water = 5.0; state.exp.water += cost; state.cash -= cost;
+        log(`[自動補水] 已補滿 5L (-$${cost})`);
+      }
     }
-    const gMult = (state.mixId === "growth" ? 1.3 : 1) * (state.rnd.fastGrow ? 1.2 : 1);
-    const heatPenalty = (state.temp >= 35 && !state.smart && !state.rnd.heatGene) ? (state.mixId === "antiHeat" ? 1 : 2) : 0;
+    if (state.water === 0 && state.weather === "drought") {
+      triggerDisasterCheck("drought");
+    }
+
+    // 6. 生長與健康
+    const gBase = (state.mixId === "growth" ? 1.3 : 1) * (state.rnd.fastGrow ? 1.2 : 1);
+    const heatPen = (state.temp >= 35 && !state.smart && !state.rnd.heatGene) ? (state.mixId === "antiHeat" ? 1 : 2) : 0;
+    const resMult = state.rnd.resilient ? 0.5 : 1.0;
+
     state.slots.forEach((s, i) => {
       if (!s) return;
-      s.progress += gMult;
-      if (heatPenalty) s.quality = Math.max(40, s.quality - heatPenalty);
-      if (s.progress >= CROPS[s.cropId].grow && state.bots.autoHarvest) harvest(i, true);
+      const c = CROPS[s.cropId];
+      if (state.water > 0.05) {
+        let cropSpeed = gBase;
+        if (s.cropId === "basil" && state.temp >= 32) cropSpeed *= 1.35;
+        if ((s.cropId === "waterSpinach" || s.cropId === "basil") && state.weather === "coldsnap") cropSpeed *= 0.5;
+        s.progress += cropSpeed;
+        if (heatPen) s.quality = Math.max(35, s.quality - heatPen * resMult);
+      } else {
+        s.quality = Math.max(20, s.quality - 3 * resMult);
+      }
+      if (s.progress >= c.grow) {
+        if (state.bots.autoHarvest) return harvest(i, true);
+        s.readyAge = (s.readyAge || 0) + 1;
+        if (s.readyAge > 20) s.quality = Math.max(35, s.quality - 1.2);
+      }
     });
 
+    // 7. 幫浦電費
     state.powerTick++;
-    if (state.powerTick >= 8) { state.powerTick = 0; state.cash = Math.max(0, state.cash - 1); state.exp.power += 1; }
+    if (state.powerTick >= 8) {
+      state.powerTick = 0;
+      const pCost = state.bots.solar ? 0.5 : 1;
+      state.cash = Math.max(0, state.cash - pCost);
+      state.exp.power += pCost;
+    }
+
     renderAll();
   }, 1000);
 
   applyEnv(); renderAll(); anim();
-  log("完整終極版啟動完成，所有自動輪替與動態生長已就緒。");
+  log("v5.0 終極災害版（全自動版）啟動完成，已隱藏手動更替按鈕。", "good");
 </script>
 </body>
 </html>

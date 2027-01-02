@@ -5,262 +5,242 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>自動化霧耕系統｜v5.0 終極災害真實版</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg-slate: #111820;
-      --panel-bg: #1b2430;
-      --panel-inner: #141c26;
-      --border-steel: #334155;
-      --text-main: #f1f5f9;
-      --text-muted: #94a3b8;
-      --accent-green: #10b981;
-      --accent-amber: #f59e0b;
-      --accent-red: #ef4444;
-      --accent-cyan: #06b6d4;
+      --bg-base: #f4f6f4;
+      --bg-grad: #e8ece9;
+      --steel-border: #cbd5e1;
+      --steel-dark: #94a3b8;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --emerald: #059669;
+      --amber: #d97706;
+      --rose: #e11d48;
+      --cyan: #0284c7;
     }
 
     * { box-sizing: border-box; }
 
     body {
-      font-family: "Noto Sans TC", system-ui, -apple-system, sans-serif;
-      background-color: var(--bg-slate);
-      background-image:
-        linear-gradient(rgba(30, 41, 59, 0.35) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(30, 41, 59, 0.35) 1px, transparent 1px);
-      background-size: 28px 28px;
+      font-family: "Inter", "Noto Sans TC", system-ui, -apple-system, sans-serif;
+      background: linear-gradient(160deg, var(--bg-base) 0%, var(--bg-grad) 100%);
       color: var(--text-main);
       margin: 0;
-      padding: 10px 12px 24px;
+      padding: 10px 12px 28px;
       min-height: 100vh;
       overflow-x: hidden;
     }
 
-    /* 日夜光影濾鏡 */
-    #lightingOverlay {
+    /* 溫室遠景淡雅網格與鋼架質感（明亮、非暗色） */
+    .greenhouse-backdrop {
       position: fixed;
       inset: 0;
       pointer-events: none;
-      z-index: 40;
+      z-index: 0;
+      background-image:
+        linear-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+      background-size: 36px 36px;
+      transition: background 1.2s ease, filter 0.6s ease;
+    }
+
+    /* 動態天光與天氣濾鏡（維持明亮可讀，絕不漆黑） */
+    #skyOverlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
       transition: background 1.2s ease;
     }
-    #lightingOverlay.phase-morning { background: rgba(251, 191, 36, 0.04); }
-    #lightingOverlay.phase-noon    { background: rgba(255, 255, 255, 0.0); }
-    #lightingOverlay.phase-dusk    { background: rgba(234, 88, 12, 0.11); }
-    #lightingOverlay.phase-night   { background: rgba(2, 6, 23, 0.34); }
-    #lightingOverlay.phase-night.led-on {
-      background: radial-gradient(circle at 60% 45%, rgba(192, 132, 252, 0.16), rgba(2, 6, 23, 0.32) 70%);
+    #skyOverlay.phase-morning { background: linear-gradient(180deg, rgba(224, 242, 254, 0.45) 0%, rgba(254, 249, 195, 0.18) 100%); }
+    #skyOverlay.phase-noon    { background: linear-gradient(180deg, rgba(255, 251, 235, 0.25) 0%, rgba(255, 255, 255, 0.05) 100%); }
+    #skyOverlay.phase-sunset  { background: linear-gradient(180deg, rgba(254, 215, 170, 0.38) 0%, rgba(254, 243, 199, 0.18) 100%); }
+    #skyOverlay.phase-night   { background: linear-gradient(180deg, rgba(199, 210, 254, 0.38) 0%, rgba(224, 231, 255, 0.25) 100%); }
+    #skyOverlay.phase-night.led-on {
+      background: radial-gradient(circle at 55% 40%, rgba(233, 213, 255, 0.32), rgba(199, 210, 254, 0.38) 70%);
     }
 
-    /* 天氣雨絲與玻璃水珠覆蓋層 */
-    #weatherOverlay {
+    #weatherCanvas {
       position: fixed;
       inset: 0;
-      pointer-events: none;
-      z-index: 45;
       width: 100vw;
       height: 100vh;
+      pointer-events: none;
+      z-index: 3;
     }
 
-    .steel-panel {
-      background: var(--panel-bg);
-      border: 1.5px solid var(--border-steel);
-      border-radius: 12px;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    /* 霧面玻璃面板 */
+    .glass-panel {
+      background: rgba(255, 255, 255, 0.84);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1.5px solid var(--steel-border);
+      border-radius: 14px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
     }
 
     .kpi-card {
-      background: linear-gradient(180deg, #1e293b 0%, #16202e 100%);
-      border: 1.5px solid #334155;
-      border-radius: 10px;
-      padding: 9px 11px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1.5px solid var(--steel-border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
     }
 
-    .btn-primary {
+    .btn-emerald {
       background: linear-gradient(180deg, #10b981 0%, #059669 100%);
-      color: #fff;
+      color: #ffffff;
       border: 1px solid #047857;
-      border-radius: 8px;
+      border-radius: 9px;
       font-weight: 700;
       cursor: pointer;
       transition: transform 0.08s, filter 0.15s;
     }
-    .btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
-    .btn-primary:active:not(:disabled) { transform: translateY(1px); }
-    .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-emerald:hover:not(:disabled) { filter: brightness(1.06); }
+    .btn-emerald:active:not(:disabled) { transform: translateY(1px); }
+    .btn-emerald:disabled { opacity: 0.45; cursor: not-allowed; }
 
     .btn-steel {
-      background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
-      color: #e2e8f0;
-      border: 1px solid #475569;
-      border-radius: 8px;
+      background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+      color: #1e293b;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 9px;
       font-weight: 700;
       cursor: pointer;
-      transition: transform 0.08s, background 0.15s;
+      transition: background 0.15s, border-color 0.15s;
     }
-    .btn-steel:hover:not(:disabled) { background: #3f4f66; }
+    .btn-steel:hover:not(:disabled) { background: #e2e8f0; border-color: #94a3b8; }
     .btn-steel.active {
-      background: linear-gradient(180deg, #065f46 0%, #064e3b 100%);
+      background: #ecfdf5;
       border-color: #10b981;
-      color: #a7f3d0;
+      color: #047857;
     }
-    .btn-steel:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-steel:disabled { opacity: 0.45; cursor: not-allowed; }
 
-    .top-tab {
-      background: #1e293b;
-      color: #cbd5e1;
-      border: 1.5px solid #334155;
+    .nav-tab {
+      background: rgba(241, 245, 249, 0.9);
+      color: #475569;
+      border: 1.5px solid #cbd5e1;
       border-bottom: none;
       border-radius: 10px 10px 0 0;
       padding: 8px 14px;
       font-size: 0.84rem;
-      font-weight: 800;
+      font-weight: 700;
       cursor: pointer;
       transition: 0.15s;
       display: inline-flex;
       align-items: center;
       gap: 6px;
     }
-    .top-tab.active {
-      background: #0f172a;
-      color: #fff;
-      border-color: #10b981;
-      box-shadow: inset 0 2px 0 #10b981;
+    .nav-tab.active {
+      background: #ffffff;
+      color: #0f172a;
+      border-color: #059669;
+      box-shadow: inset 0 3px 0 #059669;
     }
 
-    /* 種子工具列 */
-    .seed-card {
-      background: #0f172a;
-      border: 1.5px solid #334155;
-      border-radius: 8px;
-      padding: 5px 8px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      transition: 0.12s;
-    }
-    .seed-card:hover { border-color: #64748b; }
-    .seed-card.active {
-      background: #064e3b;
-      border-color: #10b981;
-      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.3);
-    }
-
-    /* 5x5 溫室栽培床 */
+    /* 5x5 栽培床 */
     .farm-grid {
       display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 8px;
+      gap: 9px;
     }
     @media (max-width: 1024px) { .farm-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-    @media (max-width: 640px)  { .farm-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 640px)  { .farm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
     .bed-tile {
       position: relative;
-      min-height: 126px;
-      border-radius: 10px;
+      min-height: 132px;
+      border-radius: 12px;
+      padding: 8px;
       cursor: pointer;
       user-select: none;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      overflow: hidden;
-      transition: transform 0.12s, border-color 0.15s;
+      transition: transform 0.12s, border-color 0.15s, box-shadow 0.15s;
     }
     .bed-tile:hover { transform: translateY(-2px); }
 
     .bed-open {
-      background: linear-gradient(160deg, #1e293b 0%, #0f172a 100%);
-      border: 2px solid #475569;
+      background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+      border: 1.5px solid #cbd5e1;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
     }
     .bed-root {
-      background: linear-gradient(180deg, #0b1116 0%, #1c242b 100%);
-      border: 2px solid #06b6d4;
+      background: linear-gradient(180deg, #e0f2fe 0%, #f0f9ff 100%);
+      border: 1.5px solid #0284c7;
     }
-    .bed-holes {
-      position: absolute;
-      inset: 24px 10px 28px 10px;
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      place-items: center;
-      pointer-events: none;
-      opacity: 0.45;
-    }
-    .hole-dot {
-      width: 12px;
-      height: 6px;
-      border-radius: 50%;
-      background: #020617;
-      border: 1px solid #334155;
-    }
-
     .bed-ready {
-      border-color: #10b981;
-      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.45), 0 0 12px rgba(16, 185, 129, 0.25);
+      border-color: #059669;
+      box-shadow: 0 0 0 2px rgba(5, 150, 105, 0.22);
     }
-
+    .bed-infected {
+      border-color: #e11d48;
+      background: linear-gradient(180deg, #fff1f2 0%, #ffe4e6 100%);
+    }
     .bed-locked {
       background: repeating-linear-gradient(
         -45deg,
-        #26221d,
-        #26221d 10px,
-        #1f1c18 10px,
-        #1f1c18 20px
+        #f1f5f9,
+        #f1f5f9 10px,
+        #e2e8f0 10px,
+        #e2e8f0 20px
       );
-      border: 2px dashed #78716c;
+      border: 1.5px dashed #94a3b8;
       align-items: center;
       justify-content: center;
       text-align: center;
-      color: #d6d3d1;
+      color: #475569;
     }
-    .bed-locked:hover { border-color: #f59e0b; }
 
-    /* 颱風晃動 */
-    .typhoon-sway .bed-open {
-      animation: bedSway 1.5s ease-in-out infinite;
-      transform-origin: bottom center;
+    /* 颱風晃動與停電紅框警示 */
+    .typhoon-sway {
+      animation: typhoonShake 0.7s ease-in-out infinite;
     }
-    @keyframes bedSway {
-      0%, 100% { transform: rotate(0deg); }
-      25% { transform: rotate(0.7deg); }
-      75% { transform: rotate(-0.7deg); }
+    @keyframes typhoonShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-2px); }
+      75% { transform: translateX(2px); }
+    }
+    .blackout-border {
+      box-shadow: inset 0 0 0 4px rgba(225, 29, 72, 0.75) !important;
     }
 
     #mistCanvas {
       width: 100%;
-      height: 196px;
+      height: 190px;
       border-radius: 10px;
-      border: 1.5px solid #475569;
-      background: linear-gradient(180deg, #0f172a 0%, #1e293b 70%, #0b1116 100%);
+      border: 1.5px solid #cbd5e1;
+      background: linear-gradient(180deg, #f8fafc 0%, #e0f2fe 100%);
       display: block;
     }
 
-    .log-term {
-      background: #020617;
-      color: #a7f3d0;
-      border: 1.5px solid #334155;
-      border-radius: 8px;
+    .terminal-log {
+      background: #f8fafc;
+      color: #1e293b;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.74rem;
-      height: 160px;
+      font-size: 0.75rem;
+      height: 165px;
       overflow-y: auto;
-      padding: 8px 10px;
-      line-height: 1.55;
+      padding: 8px 12px;
+      line-height: 1.6;
     }
 
     #toast {
       position: fixed;
-      top: 14px;
-      right: 14px;
+      top: 16px;
+      right: 16px;
       z-index: 9999;
-      padding: 10px 15px;
+      padding: 10px 16px;
       border-radius: 10px;
-      font-size: 0.84rem;
+      font-size: 0.85rem;
       font-weight: 700;
       color: #fff;
-      border: 1px solid rgba(255,255,255,0.2);
-      box-shadow: 0 10px 24px rgba(0,0,0,0.45);
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.2);
       opacity: 0;
       transform: translateY(-8px);
       pointer-events: none;
@@ -270,238 +250,246 @@
   </style>
 </head>
 <body>
-  <div id="lightingOverlay" class="phase-morning"></div>
-  <canvas id="weatherOverlay"></canvas>
+  <div class="greenhouse-backdrop"></div>
+  <div id="skyOverlay" class="phase-morning"></div>
+  <canvas id="weatherCanvas"></canvas>
 
-  <div class="max-w-[1400px] mx-auto space-y-2.5 relative z-10">
-    <!-- Top Steel Bar -->
-    <header class="steel-panel px-3.5 py-2 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2" style="background:linear-gradient(180deg,#1e293b 0%,#0f172a 100%);">
+  <div id="appRoot" class="max-w-[1440px] mx-auto space-y-2.5 relative z-10">
+    <!-- 頂部狀態列 -->
+    <header class="glass-panel px-4 py-2.5 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2">
       <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
-        <span class="px-2.5 py-1 rounded bg-slate-800 border border-slate-600 text-emerald-300" id="seasonBadge">春季 第 1/10 天</span>
-        <span class="px-2.5 py-1 rounded bg-slate-800 border border-slate-600" id="timeBadge">清晨</span>
-        <span class="px-2.5 py-1 rounded bg-slate-800 border border-amber-500/50 text-amber-300" id="weatherBadge">☀️ 晴朗穩定</span>
-        <div class="flex items-center gap-1 bg-slate-900 rounded px-2 py-0.5 border border-slate-700">
-          <span class="text-slate-400">倍速</span>
-          <button class="speed-btn px-1.5 rounded hover:bg-slate-700" data-spd="0">⏸</button>
-          <button class="speed-btn px-1.5 rounded bg-emerald-600 text-white" data-spd="1">1x</button>
-          <button class="speed-btn px-1.5 rounded hover:bg-slate-700" data-spd="2">2x</button>
-          <button class="speed-btn px-1.5 rounded hover:bg-slate-700" data-spd="5">5x</button>
-        </div>
+        <span class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800" id="uiDate">第 1 天 · 春季</span>
+        <span class="px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 text-sky-800" id="uiPhase">清晨 06:00</span>
+        <span class="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-800" id="uiWeather">☀️ 晴朗穩定</span>
+        <span class="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-300 text-slate-700" id="uiLocation">📍 雲林古坑溫室</span>
       </div>
 
       <div class="text-center">
-        <h1 class="text-base sm:text-lg font-black tracking-wide text-slate-100">
-          ⚙️ 自動化霧耕系統｜<span class="text-emerald-400">v5.0 終極災害真實版</span>
+        <h1 class="text-base sm:text-lg font-black tracking-tight text-slate-900">
+          自動化霧耕系統｜<span class="text-emerald-600">v5.0 終極災害真實版</span>
         </h1>
       </div>
 
       <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
-        <button id="btnMute" class="btn-steel !py-1 !px-2.5 text-xs">🔊 音效：開</button>
-        <span class="px-2.5 py-1 rounded bg-slate-900 border border-amber-500/40 text-amber-300" id="uiDayBill">預估日結水電：$150</span>
-        <button id="btnReset" class="btn-steel !py-1 !px-2.5 text-xs text-rose-300 border-rose-500/40">重置存檔</button>
+        <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-lg border border-slate-300">
+          <button class="spd-btn px-2 py-0.5 rounded hover:bg-white" data-spd="0">暫停</button>
+          <button class="spd-btn px-2 py-0.5 rounded bg-emerald-600 text-white" data-spd="1">1x</button>
+          <button class="spd-btn px-2 py-0.5 rounded hover:bg-white" data-spd="2">2x</button>
+          <button class="spd-btn px-2 py-0.5 rounded hover:bg-white" data-spd="4">4x</button>
+        </div>
+        <span class="px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-700" id="uiEstBill">日結電費預估：$180</span>
       </div>
     </header>
 
-    <!-- 3-Day Forecast Bar -->
-    <section class="steel-panel px-3.5 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
-      <span class="text-slate-300">🔮 未來 3 天氣象預報（連動台灣果菜市場批發指數與災害風險）：</span>
-      <div id="forecastItems" class="flex flex-wrap gap-2"></div>
-    </section>
+    <!-- 停電與颱風警示列 -->
+    <div id="alertBanner" class="hidden glass-panel px-4 py-2 border-rose-400 bg-rose-50 text-rose-800 text-xs font-bold flex flex-wrap justify-between items-center gap-2">
+      <span id="alertBannerText">⚠️ 警報</span>
+      <button class="btn-steel !py-1 !px-3 text-xs border-rose-300 text-rose-700" onclick="switchTab('equip')">前往設備管理</button>
+    </div>
 
-    <!-- 5 KPI Cards -->
-    <section class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2">
+    <!-- 5 大核心 KPI 卡片 -->
+    <section class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5">
       <div class="kpi-card">
-        <div class="text-[11px] font-bold text-slate-400">💰 目前資金 (NTD)</div>
-        <div class="text-xl font-black text-emerald-400 leading-tight mt-0.5" id="uiCash">$120,000</div>
-        <div class="text-[10px] font-bold text-slate-300 mt-0.5" id="uiNet">累計淨利：$0</div>
+        <div class="text-[11px] font-bold text-slate-500">💰 目前可用資金 (NTD)</div>
+        <div class="text-xl font-black text-emerald-700 mt-0.5 leading-tight" id="uiCash">$50,000,000</div>
+        <div class="text-[11px] font-semibold text-slate-500 mt-0.5" id="uiReceivable">應收帳款：$0</div>
       </div>
 
       <div class="kpi-card">
         <div class="flex justify-between text-[11px] font-bold">
-          <span class="text-cyan-400">💧 儲液桶水位</span>
+          <span class="text-sky-700">💧 儲液桶水位</span>
           <span id="uiWater">4.5 / 5.0 L</span>
         </div>
-        <div class="w-full h-2 rounded-full bg-slate-900 overflow-hidden mt-1.5 border border-slate-700">
-          <div id="uiWaterBar" class="h-full bg-cyan-500 transition-all" style="width:90%;"></div>
+        <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden mt-1.5">
+          <div id="uiWaterBar" class="h-full bg-sky-500 transition-all" style="width:90%"></div>
         </div>
         <div class="flex justify-between items-center mt-1.5 text-[10px] font-bold">
-          <span id="uiAutoRefillTag" class="text-amber-400">自動補水：未購買</span>
-          <button id="btnRefill" class="btn-steel !py-0.5 !px-1.5 !text-[10px]">補滿(-$20)</button>
+          <span id="uiWasteTag" class="text-slate-600">廢液累積：0%</span>
+          <button id="btnRefill" class="btn-steel !py-0.5 !px-2 !text-[10px]">補水/換液</button>
         </div>
       </div>
 
       <div class="kpi-card">
-        <div class="text-[11px] font-bold text-slate-400">🧪 EC / pH 監測</div>
-        <div class="text-sm font-black text-amber-300 mt-0.5" id="uiEcPh">--- (未安裝感測器)</div>
-        <div class="text-[10px] font-bold text-slate-400 mt-0.5" id="uiEcPhHint">購買監測儀以防肥傷爛根</div>
+        <div class="text-[11px] font-bold text-slate-500">🧪 EC / pH 與感測器</div>
+        <div class="text-sm font-black text-amber-700 mt-0.5" id="uiEcPh">盲測（未安裝監測儀）</div>
+        <div class="flex justify-between items-center mt-0.5 text-[10px] font-bold">
+          <span id="uiNozzleTag" class="text-slate-500">噴嘴健康：100%</span>
+          <button id="btnCleanNozzle" class="btn-steel !py-0.5 !px-1.5 !text-[10px]">洗噴嘴</button>
+        </div>
       </div>
 
       <div class="kpi-card">
-        <div class="text-[11px] font-bold text-slate-400">🧊 冷藏庫容量</div>
-        <div class="text-sm font-black text-rose-400 mt-0.5" id="uiStorageKpi">0 / 0 株 (未購買)</div>
-        <div class="text-[10px] font-bold text-slate-400 mt-0.5" id="uiStorageHint">未購買：採收進入臨時籃</div>
+        <div class="text-[11px] font-bold text-slate-500">⏱️ 今日工時 (上限 8h)</div>
+        <div class="text-sm font-black text-slate-800 mt-0.5" id="uiLabor">8.0 / 8.0 小時</div>
+        <div class="flex justify-between items-center mt-0.5 text-[10px] font-bold">
+          <span id="uiWorkerTag" class="text-slate-500">工讀生：0 人</span>
+          <button id="btnHireWorker" class="btn-steel !py-0.5 !px-1.5 !text-[10px]">聘請($1,600/日)</button>
+        </div>
       </div>
 
       <div class="kpi-card col-span-2 md:col-span-1">
-        <div class="text-[11px] font-bold text-slate-400">🌡️ 環境氣候</div>
-        <div class="text-base font-black text-slate-100 mt-0.5" id="uiClimate">24°C / 78%</div>
-        <div class="text-[10px] font-bold text-slate-400 mt-0.5" id="uiSlotTimer">倒數 30s 切換時段</div>
+        <div class="text-[11px] font-bold text-slate-500">🌡️ 溫室氣候 / 冷藏</div>
+        <div class="text-sm font-black text-slate-800 mt-0.5" id="uiClimate">24°C / 75%</div>
+        <div class="text-[10px] font-bold text-cyan-700 mt-0.5" id="uiColdKpi">冷藏庫：0 / 0 株 (未購)</div>
       </div>
     </section>
 
-    <!-- Main 2-Column Workspace -->
+    <!-- 主工作區：左側物理霧化腔室 + 右側多分頁 -->
     <section class="grid grid-cols-1 lg:grid-cols-[310px_1fr] gap-3 items-start">
-      <!-- Left Column: Physical Mist Chamber & Nutrient Mix -->
+      <!-- 左側欄 -->
       <aside class="space-y-3">
-        <div class="steel-panel overflow-hidden">
-          <div class="px-3 py-2 text-xs font-black flex justify-between items-center bg-slate-900 border-b border-slate-700">
+        <div class="glass-panel p-3 space-y-2">
+          <div class="flex justify-between items-center text-xs font-black text-slate-800">
             <span>💧 物理霧化腔室 (Canvas)</span>
-            <span id="uiPsi" class="px-2 py-0.5 rounded bg-slate-800 border border-cyan-500/40 text-cyan-300">0 psi</span>
+            <span id="uiPsi" class="px-2 py-0.5 rounded bg-sky-50 border border-sky-200 text-sky-700">0 psi</span>
           </div>
-          <div class="p-2.5 space-y-2">
-            <canvas id="mistCanvas"></canvas>
-            <button id="holdMistBtn" class="btn-primary w-full py-2.5 text-sm" style="touch-action:none;">長按加壓噴霧</button>
-            <div class="text-[11px] font-bold text-center px-2 py-1 rounded bg-slate-900 border border-slate-700 text-amber-300" id="uiPumpMode">
-              手動模式 (未購買高壓霧化幫浦)
-            </div>
+          <canvas id="mistCanvas"></canvas>
+          <button id="holdMistBtn" class="btn-emerald w-full py-2 text-sm" style="touch-action:none;">長按手動加壓噴霧</button>
+          <div id="uiPumpStatus" class="text-[11px] font-bold text-center px-2 py-1 rounded bg-amber-50 border border-amber-200 text-amber-800">
+            手動模式（未購高壓霧化幫浦）
           </div>
         </div>
 
-        <div class="steel-panel p-2.5">
-          <div class="text-xs font-black mb-2 text-slate-200">🧪 營養液配方切換面板</div>
-          <div class="grid grid-cols-3 gap-1.5" id="mixPanel">
-            <button class="btn-steel active py-1.5 text-[11px]" data-mix="std">標準配方<br><span class="text-[9px] text-slate-400">($0)</span></button>
-            <button class="btn-steel py-1.5 text-[11px]" data-mix="grow">促長高氮<br><span class="text-[9px] text-amber-300">(+$50/次)</span></button>
-            <button class="btn-steel py-1.5 text-[11px]" data-mix="heat">抗熱保護<br><span class="text-[9px] text-cyan-300">(+$40/次)</span></button>
+        <div class="glass-panel p-3 space-y-2">
+          <div class="flex justify-between items-center text-xs font-black">
+            <span>📈 市場行情與資材指數</span>
+            <span id="uiMarketMult" class="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-700">1.00x</span>
           </div>
-          <div class="mt-2 p-2 rounded bg-slate-900 border border-slate-700 text-[11px] text-slate-300" id="mixDesc">
-            均衡氮磷鉀，EC 穩定，適合日常栽培。
+          <div class="text-[11px] text-slate-600 space-y-1">
+            <div class="flex justify-between"><span>種苗物價波動：</span><strong id="uiSeedMult">1.00x</strong></div>
+            <div class="flex justify-between"><span>營養液原液價格：</span><strong id="uiFertMult">1.00x</strong></div>
+            <div class="flex justify-between"><span>當期電價級距：</span><strong id="uiElecTier">非夏月 · 第 1 級距</strong></div>
+            <div class="flex justify-between"><span>柴油存量 (發電機)：</span><strong id="uiFuel">0 L</strong></div>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 pt-1">
+            <button id="btnBuyFuel" class="btn-steel py-1 text-[11px]">買柴油 +10L ($320)</button>
+            <button id="btnCalibrate" class="btn-steel py-1 text-[11px]">校正探棒 ($450)</button>
           </div>
         </div>
 
-        <div class="steel-panel p-2.5">
-          <div class="flex justify-between items-center text-xs font-black mb-1.5">
-            <span>📈 台灣批發價格指數</span>
-            <span id="uiMarketMult" class="px-1.5 py-0.5 rounded bg-emerald-900/60 text-emerald-300 border border-emerald-500/40">1.00x</span>
+        <div class="glass-panel p-3 space-y-1.5">
+          <div class="text-xs font-black text-slate-800">🛡️ 防治資材快速選擇</div>
+          <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+            <button class="btn-steel py-1.5 px-2" onclick="applyTreatment('chem')">
+              化學農藥 ($180)<br><span class="text-[9px] text-rose-600">停藥期 3 天</span>
+            </button>
+            <button class="btn-steel py-1.5 px-2" onclick="applyTreatment('bio')">
+              生物防治 ($650)<br><span class="text-[9px] text-emerald-600">零殘留無停藥</span>
+            </button>
           </div>
-          <div id="miniMarketGrid" class="grid grid-cols-2 gap-1 text-[11px] font-bold"></div>
         </div>
       </aside>
 
-      <!-- Right Column: Prominent Top Tabs -->
+      <!-- 右側分頁內容 -->
       <main>
-        <div class="flex flex-wrap gap-1 px-1">
-          <button class="top-tab active" data-tab="farm">🌱 5×5 栽培床</button>
-          <button class="top-tab" data-tab="equip">
-            ⚙️ 設備採購 (全自購)
-            <span id="equipBadge" class="px-1.5 py-0.5 rounded-full text-[10px] font-black bg-amber-500 text-slate-950">0 / 9 已購</span>
-          </button>
-          <button class="top-tab" data-tab="sales">
-            📦 六大產銷通路
-            <span id="invBadge" class="px-1.5 py-0.5 rounded-full text-[10px] font-black bg-slate-700 text-slate-200">0</span>
-          </button>
-          <button class="top-tab" data-tab="finance">📊 財務報表</button>
-        </div>
+        <nav class="flex flex-wrap gap-1 px-1">
+          <button class="nav-tab active" data-tab="farm">🌱 總覽培養</button>
+          <button class="nav-tab" data-tab="equip">⚙️ 設備採購 <span id="uiEquipCount" class="px-1.5 py-0.2 rounded-full bg-amber-100 text-amber-800 text-[10px]">0/9</span></button>
+          <button class="nav-tab" data-tab="sales">📦 產銷通路 <span id="uiInvBadge" class="px-1.5 py-0.2 rounded-full bg-slate-200 text-slate-700 text-[10px]">0</span></button>
+          <button class="nav-tab" data-tab="finance">🏦 財務貸款</button>
+          <button class="nav-tab" data-tab="rd">🔬 研發實驗室</button>
+          <button class="nav-tab" data-tab="settings">🛠️ 系統設定/重置</button>
+        </nav>
 
-        <div class="steel-panel rounded-tl-none p-3 min-h-[540px]" style="background:#0f172a;">
-          <!-- Tab 1: 5x5 Grid -->
-          <div id="tab-farm" class="tab-panel space-y-2.5">
-            <div class="flex flex-wrap items-center justify-between gap-2 p-2 rounded-lg bg-slate-900 border border-slate-700">
-              <div class="flex flex-wrap gap-1.5" id="seedToolbar"></div>
-              <button id="btnToggleRoot" class="btn-steel !py-1.5 !px-3 text-xs shrink-0 border-cyan-500/50 text-cyan-300">👁 根系檢視：關</button>
-            </div>
-            <div id="basketAlert" class="hidden p-2 rounded-lg bg-rose-950/70 border border-rose-500/60 flex flex-wrap justify-between items-center gap-2 text-xs">
-              <span class="font-bold text-rose-200">⚠️ 臨時籃有 <strong id="basketCount">0</strong> 批未冷藏作物，鮮度正在快速流失！</span>
-              <button class="btn-primary !py-1 !px-3 text-xs" style="background:linear-gradient(180deg,#f59e0b,#d97706);border-color:#b45309;" onclick="switchTab('sales')">立即前往出售</button>
+        <div class="glass-panel rounded-tl-none p-3.5 min-h-[540px] bg-white/95">
+          <!-- 分頁 1：總覽培養 (5x5 Grid) -->
+          <div id="tab-farm" class="tab-panel space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="flex flex-wrap gap-1.5" id="seedBar"></div>
+              <button id="btnRootView" class="btn-steel !py-1.5 !px-3 text-xs border-sky-300 text-sky-700">👁 根系檢視：關</button>
             </div>
             <div class="farm-grid" id="farmGrid"></div>
           </div>
 
-          <!-- Tab 2: Equipment Shop (True Zero-Start) -->
-          <div id="tab-equip" class="tab-panel hidden space-y-2.5">
-            <div class="p-2.5 rounded-lg bg-amber-950/50 border border-amber-500/50 text-xs text-amber-200 font-bold">
-              硬核零起步模式：所有 9 大關鍵自動化設備開局皆為「未購買」。請善用 $120,000 創業金逐步投資，降低人力操作與災害滅園風險。
+          <!-- 分頁 2：設備採購 (全 9 大設備 0 開局) -->
+          <div id="tab-equip" class="tab-panel hidden space-y-3">
+            <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 font-bold">
+              硬核零起步模式：所有 9 大關鍵自動化設備開局皆為「未購買」。請善用 <strong>$50,000,000</strong> 創業金逐步投資，降低人力操作與災害滅園風險。
             </div>
             <div id="equipGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5"></div>
           </div>
 
-          <!-- Tab 3: Six Taiwan Sales Channels -->
+          <!-- 分頁 3：產銷通路 -->
           <div id="tab-sales" class="tab-panel hidden space-y-3">
-            <div class="p-2.5 rounded-lg bg-slate-900 border border-slate-700">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
               <div class="flex justify-between items-center text-xs font-black mb-2">
                 <span>📦 目前待售庫存（<span id="uiInvCount">0</span> 批）</span>
-                <span id="uiInvEst" class="text-emerald-400">基準預估價值：$0</span>
+                <span class="text-emerald-700" id="uiInvValue">基準預估：$0</span>
               </div>
-              <div id="storageList" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 max-h-52 overflow-y-auto"></div>
+              <div id="storageList" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 max-h-48 overflow-y-auto"></div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-              <div class="p-3 rounded-lg bg-slate-900 border border-amber-500/60 flex flex-col justify-between gap-2">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div class="p-3.5 rounded-xl bg-white border border-emerald-200 flex flex-col justify-between gap-2">
                 <div class="text-xs">
-                  <div class="font-black text-amber-300">① 果菜市場拍賣（北農 / 西螺）</div>
-                  <div class="text-slate-400 mt-1">隨天氣與颱風劇烈波動（扣 8% 手續費），目前係數 <strong class="text-white" id="uiAuctionMultText">1.00x</strong>。</div>
+                  <div class="font-black text-emerald-800">盤商現金收購（當日入帳）</div>
+                  <div class="text-slate-600 mt-1">價格約為行情 72%，免手續費、現金立刻進帳，適合周轉或無冷藏庫時清倉。</div>
                 </div>
-                <button class="btn-primary py-1.5 text-xs" style="background:linear-gradient(180deg,#f59e0b,#d97706);border-color:#b45309;" onclick="sellChannel('auction')">送果菜市場拍賣</button>
+                <button class="btn-emerald py-1.5 text-xs" onclick="sellAll('cod')">盤商現金出售</button>
               </div>
 
-              <div class="p-3 rounded-lg bg-slate-900 border border-slate-600 flex flex-col justify-between gap-2">
+              <div class="p-3.5 rounded-xl bg-white border border-amber-300 flex flex-col justify-between gap-2">
                 <div class="text-xs">
-                  <div class="font-black text-slate-100">② 農會共同運銷</div>
-                  <div class="text-slate-400 mt-1">穩定保底 90% 基準價（扣 5% 運費），適合大宗葉菜。</div>
+                  <div class="font-black text-amber-800">果菜市場批發拍賣（帳期 3–5 天）</div>
+                  <div class="text-slate-600 mt-1">隨天氣與颱風劇烈波動（颱風前 130–150%、災後 200–300%），扣 8% 運費紙箱與管理費。</div>
                 </div>
-                <button class="btn-steel py-1.5 text-xs" onclick="sellChannel('coop')">全數交農會運銷</button>
+                <button class="btn-steel py-1.5 text-xs border-amber-400 text-amber-800" onclick="sellAll('auction')">送拍賣場（延遲收款）</button>
               </div>
+            </div>
 
-              <div class="p-3 rounded-lg bg-slate-900 border border-orange-500/50 flex flex-col justify-between gap-2">
-                <div class="text-xs">
-                  <div class="font-black text-orange-300">③ 盤商包園（即時清倉）</div>
-                  <div class="text-slate-400 mt-1">低價收購（約 65% 行情），免手續費、瞬間清空臨時籃防腐壞。</div>
-                </div>
-                <button class="btn-steel py-1.5 text-xs" onclick="sellChannel('broker')">盤商整批包園</button>
-              </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="text-xs font-black text-slate-700 mb-1.5">⏳ 應收帳款清單（待入帳）</div>
+              <div id="arList" class="space-y-1 text-xs text-slate-600">目前無待入帳款項</div>
+            </div>
+          </div>
 
-              <div class="p-3 rounded-lg bg-slate-900 border border-emerald-500/60 flex flex-col justify-between gap-2">
-                <div class="text-xs">
-                  <div class="font-black text-emerald-300">④ 小農市集</div>
-                  <div class="text-slate-400 mt-1">羅勒 / 芝麻葉 / 冰花享 1.55x 高溢價，一般菜 1.2x（攤位費 $300）。</div>
+          <!-- 分頁 4：財務貸款 -->
+          <div id="tab-finance" class="tab-panel hidden space-y-3">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5" id="financeKpis"></div>
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+              <div class="flex flex-wrap justify-between items-center gap-2">
+                <div>
+                  <div class="text-sm font-black text-slate-800">🏦 青農專案低利貸款（年利率約 2.2%，日息自動扣繳）</div>
+                  <div class="text-xs text-slate-600" id="uiLoanStatus">目前貸款餘額：$0</div>
                 </div>
-                <button class="btn-primary py-1.5 text-xs" onclick="sellChannel('market')">小農市集直售</button>
-              </div>
-
-              <div class="p-3 rounded-lg bg-slate-900 border border-cyan-500/50 flex flex-col justify-between gap-2">
-                <div class="text-xs">
-                  <div class="font-black text-cyan-300">⑤ 餐廳契作</div>
-                  <div class="text-slate-400 mt-1">專收鮮度 ≥ 50% 之 A+/A 級品，享 1.35x 穩定契約價。</div>
+                <div class="flex gap-2">
+                  <button class="btn-steel py-1.5 px-3 text-xs" onclick="takeLoan(1000000)">申貸 $1,000,000</button>
+                  <button class="btn-emerald py-1.5 px-3 text-xs" onclick="repayLoan(1000000)">還款 $1,000,000</button>
                 </div>
-                <button class="btn-steel py-1.5 text-xs border-cyan-500/50 text-cyan-200" onclick="sellChannel('restaurant')">交付餐廳契作</button>
-              </div>
-
-              <div class="p-3 rounded-lg bg-slate-900 border border-purple-500/50 flex flex-col justify-between gap-2">
-                <div class="text-xs">
-                  <div class="font-black text-purple-300">⑥ 超市直供</div>
-                  <div class="text-slate-400 mt-1">專收鮮度 ≥ 60% 作物，享 1.25x 價（固定物流費 $150）。</div>
-                </div>
-                <button class="btn-steel py-1.5 text-xs border-purple-500/50 text-purple-200" onclick="sellChannel('supermarket')">出貨超市直供</button>
               </div>
             </div>
           </div>
 
-          <!-- Tab 4: Financial Report -->
-          <div id="tab-finance" class="tab-panel hidden space-y-3">
-            <div id="financeCards" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
-            <div id="financeBars" class="p-3 rounded-lg bg-slate-900 border border-slate-700 space-y-2.5"></div>
+          <!-- 分頁 5：研發實驗室 -->
+          <div id="tab-rd" class="tab-panel hidden space-y-3">
+            <div class="p-3 rounded-xl bg-sky-50 border border-sky-200 text-xs text-sky-900 font-bold">
+              農試所／產學合作研發中心：每項技術皆需投入經費與多日測試周期，並具備失敗風險；失敗會累積經驗提高下次成功率。
+            </div>
+            <div id="rdGrid" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+          </div>
+
+          <!-- 分頁 6：系統設定/重置 -->
+          <div id="tab-settings" class="tab-panel hidden space-y-3">
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+              <h2 class="text-sm font-black text-slate-800">系統存檔管理</h2>
+              <p class="text-xs text-slate-600">存檔鍵值：<code class="px-1.5 py-0.5 rounded bg-slate-200">aeroponics_v5_hardcore_50m</code></p>
+              <div class="flex flex-wrap gap-2">
+                <button class="btn-emerald py-2 px-4 text-xs" onclick="saveGame(); showToast('已手動儲存進度');">立即儲存進度</button>
+                <button class="btn-steel py-2 px-4 text-xs border-rose-300 text-rose-700" onclick="resetGame()">重置存檔（恢復 $50,000,000 資金與 0 設備）</button>
+              </div>
+            </div>
           </div>
         </div>
       </main>
     </section>
 
-    <!-- Bottom Full-Width Dark Terminal Log -->
-    <section class="steel-panel p-2.5" style="background:#0f172a;">
-      <div class="flex justify-between items-center text-xs font-black text-slate-300 mb-1.5">
-        <span>🖥️ 系統終端機日誌 (SYSTEM TERMINAL LOG)</span>
-        <span class="text-[10px] text-slate-500">記錄所有噴霧、採收、設備採購、每日水電帳單與氣候警報</span>
+    <!-- 底部全寬終端機系統日誌 -->
+    <section class="glass-panel p-3">
+      <div class="flex justify-between items-center text-xs font-black text-slate-700 mb-1.5">
+        <span>🖥️ 系統終端機日誌 (SYSTEM LOG)</span>
+        <span class="text-[10px] text-slate-500">完整記錄設備採購、病蟲害擴散、停藥期檢驗、電費帳單與颱風災情</span>
       </div>
-      <div class="log-term" id="logBox"></div>
+      <div id="logBox" class="terminal-log"></div>
     </section>
   </div>
 
@@ -509,148 +497,124 @@
 
   <script>
     // =========================================================================
-    // 1. Web Audio API 程序化音效
+    // 1. 核心常數設定
     // =========================================================================
-    let audioCtx = null;
-    let isMuted = false;
+    const SAVE_KEY = 'aeroponics_v5_hardcore_50m';
+    const START_CASH = 50000000;
 
-    function playSFX(type) {
-      if (isMuted) return;
-      try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-        const now = audioCtx.currentTime;
-        if (type === 'click') {
-          const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-          o.frequency.setValueAtTime(340, now); g.gain.setValueAtTime(0.08, now);
-          g.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
-          o.connect(g); g.connect(audioCtx.destination); o.start(now); o.stop(now + 0.09);
-        } else if (type === 'cash') {
-          [980, 1320].forEach((f, i) => {
-            const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-            o.frequency.setValueAtTime(f, now + i * 0.07);
-            g.gain.setValueAtTime(0.11, now + i * 0.07);
-            g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.22);
-            o.connect(g); g.connect(audioCtx.destination); o.start(now + i * 0.07); o.stop(now + i * 0.07 + 0.23);
-          });
-        } else if (type === 'mist') {
-          const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.14, audioCtx.sampleRate);
-          const data = buf.getChannelData(0);
-          for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * 0.09;
-          const src = audioCtx.createBufferSource(); src.buffer = buf;
-          const flt = audioCtx.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.value = 3200;
-          src.connect(flt); flt.connect(audioCtx.destination); src.start(now);
-        } else if (type === 'thunder') {
-          const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-          o.type = 'sawtooth'; o.frequency.setValueAtTime(110, now);
-          o.frequency.exponentialRampToValueAtTime(38, now + 0.45);
-          g.gain.setValueAtTime(0.14, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
-          o.connect(g); g.connect(audioCtx.destination); o.start(now); o.stop(now + 0.5);
-        }
-      } catch (e) {}
-    }
-
-    // =========================================================================
-    // 2. 遊戲常數（台灣真實批發物價、5x5 擴建成本、9 大全自購設備）
-    // =========================================================================
     const SEASONS = [
-      { id: 'spring', name: '春季', baseTemp: 23, pool: ['sunny', 'cloudy', 'rain', 'rain', 'sunny'] },
-      { id: 'summer', name: '夏季', baseTemp: 31, pool: ['sunny', 'heatwave', 'rain', 'typhoon_pre', 'typhoon'] },
-      { id: 'autumn', name: '秋季', baseTemp: 25, pool: ['sunny', 'cloudy', 'rain', 'typhoon_pre', 'sunny'] },
-      { id: 'winter', name: '冬季', baseTemp: 15, pool: ['cloudy', 'coldsnap', 'rain', 'sunny', 'coldsnap'] }
+      { id: 'spring', name: '春季', baseTemp: 23, summer: false, pool: ['sunny', 'cloudy', 'rain', 'sunny'] },
+      { id: 'summer', name: '夏季', baseTemp: 32, summer: true,  pool: ['sunny', 'heatwave', 'rain', 'typhoon_pre', 'typhoon'] },
+      { id: 'autumn', name: '秋季', baseTemp: 25, summer: false, pool: ['sunny', 'cloudy', 'rain', 'typhoon_pre'] },
+      { id: 'winter', name: '冬季', baseTemp: 15, summer: false, pool: ['cloudy', 'coldsnap', 'rain', 'sunny'] }
     ];
 
     const PHASES = [
-      { id: 'morning', name: '清晨', tMod: 0,  hum: 78, cls: 'phase-morning' },
-      { id: 'noon',    name: '中午', tMod: 6,  hum: 60, cls: 'phase-noon' },
-      { id: 'dusk',    name: '傍晚', tMod: 1,  hum: 72, cls: 'phase-dusk' },
-      { id: 'night',   name: '夜晚', tMod: -5, hum: 86, cls: 'phase-night' }
+      { id: 'morning', name: '清晨 06:00', tMod: 0,  hum: 78, cls: 'phase-morning' },
+      { id: 'noon',    name: '正午 12:00', tMod: 6,  hum: 60, cls: 'phase-noon' },
+      { id: 'sunset',  name: '黃昏 17:30', tMod: 1,  hum: 72, cls: 'phase-sunset' },
+      { id: 'night',   name: '夜晚 21:00', tMod: -5, hum: 86, cls: 'phase-night' }
     ];
 
     const WEATHERS = {
-      sunny:       { name: '晴朗穩定', icon: '☀️',  tMod: 1,  drain: 1.0,  mult: 1.0 },
-      cloudy:      { name: '多雲微風', icon: '⛅',  tMod: -1, drain: 0.9,  mult: 1.05 },
-      rain:        { name: '梅雨細雨', icon: '🌧️', tMod: -2, drain: 0.7,  mult: 1.3 },
-      heatwave:    { name: '高溫熱浪', icon: '🔥',  tMod: 6,  drain: 1.5,  mult: 1.25 },
-      coldsnap:    { name: '強烈寒流', icon: '🥶',  tMod: -7, drain: 0.85, mult: 1.35 },
-      typhoon_pre: { name: '颱風逼近', icon: '🌪️', tMod: 2,  drain: 1.2,  mult: 1.55 },
-      typhoon:     { name: '颱風過境', icon: '🌀',  tMod: -2, drain: 1.15, mult: 2.0 }
+      sunny:       { name: '晴朗穩定', icon: '☀️',  tMod: 1,  mult: 1.0 },
+      cloudy:      { name: '多雲微風', icon: '⛅',  tMod: -1, mult: 1.05 },
+      rain:        { name: '豪雨梅雨', icon: '🌧️', tMod: -2, mult: 1.25 },
+      heatwave:    { name: '高溫熱浪', icon: '🔥',  tMod: 6,  mult: 1.2 },
+      coldsnap:    { name: '強烈寒流', icon: '🥶',  tMod: -6, mult: 1.3 },
+      typhoon_pre: { name: '颱風預警', icon: '🌪️', tMod: 2,  mult: 1.45 },
+      typhoon:     { name: '颱風登陸', icon: '🌀',  tMod: -2, mult: 2.3 }
     };
 
     const CROPS = [
-      { id: 'kongxin',   name: '空心菜',   seedCost: 80,  baseRev: 480,  growSec: 180, unit: '15kg', color: '#22c55e', icon: '🌿', tag: '1.5天' },
-      { id: 'qingjiang', name: '青江菜',   seedCost: 100, baseRev: 460,  growSec: 240, unit: '12kg', color: '#10b981', icon: '🥬', tag: '2天' },
-      { id: 'lettuce',   name: '奶油萵苣', seedCost: 250, baseRev: 780,  growSec: 300, unit: '10kg', color: '#4ade80', icon: '🥗', tag: '2.5天' },
-      { id: 'basil',     name: '羅勒',     seedCost: 300, baseRev: 820,  growSec: 360, unit: '8kg',  color: '#16a34a', icon: '🌱', tag: '3天' },
-      { id: 'arugula',   name: '芝麻葉',   seedCost: 450, baseRev: 1280, growSec: 420, unit: '20盒', color: '#65a30d', icon: '🍃', tag: '3.5天' },
-      { id: 'iceplant',  name: '冰花',     seedCost: 800, baseRev: 2250, growSec: 540, unit: '15盒', color: '#2dd4bf', icon: '❄️', tag: '4.5天' }
+      { id: 'lettuce',  name: '奶油萵苣', seedCost: 250, baseRev: 980,  growSec: 90,  icon: '🥗' },
+      { id: 'basil',    name: '羅勒',     seedCost: 300, baseRev: 1200, growSec: 110, icon: '🌿' },
+      { id: 'arugula',  name: '芝麻葉',   seedCost: 450, baseRev: 1750, growSec: 130, icon: '🍃' },
+      { id: 'iceplant', name: '冰花',     seedCost: 850, baseRev: 3200, growSec: 160, icon: '❄️' }
     ];
 
     const SLOT_COSTS = [
       0, 0, 0, 0,
-      4500, 4900, 5300, 5700, 6100,
-      6500, 6900, 7300, 7700, 8100,
-      8500, 8900, 9300, 9700, 10100,
-      10500, 10800, 11100, 11400, 11700, 12000
+      20000, 25000, 30000, 35000, 40000,
+      45000, 50000, 55000, 60000, 65000,
+      70000, 75000, 80000, 85000, 90000,
+      95000, 100000, 110000, 120000, 130000, 150000
     ];
 
-    const MIX_TYPES = {
-      std:  { name: '標準配方', cost: 0,  speed: 1.0,  ecMod: 0,    desc: '均衡氮磷鉀，EC 穩定，適合日常栽培。' },
-      grow: { name: '促長高氮', cost: 50, speed: 1.35, ecMod: 0.35, desc: '生長速度 +35%，但 EC 較高易造成肥傷。' },
-      heat: { name: '抗熱保護', cost: 40, speed: 1.08, ecMod: -0.1, desc: '增強根系抗熱能力，減緩高溫萎凋。' }
-    };
-
+    // 9 大關鍵設備（開局全數 false）
     const EQUIP_LIST = [
-      { id: 'pump',       name: '高壓霧化幫浦＋噴嘴組',   cost: 12000, power: 35, limit: '只能手動長按噴霧，一忘記就缺水萎凋', effect: '解鎖自動定時噴霧與省水 40%' },
-      { id: 'autoRefill', name: '自動補水＋浮球閥系統',   cost: 4500,  power: 10, limit: '儲液桶見底需手動點擊補水', effect: '水位低於 20% 自動補滿（扣水費 $20）' },
-      { id: 'ecMeter',    name: 'EC / pH 自動監測與調控儀', cost: 18000, power: 20, limit: '無法看見即時 EC/pH，易燒根', effect: '解鎖即時數值顯示並自動微調穩定' },
-      { id: 'cooling',    name: '溫室循環扇＋水簾降溫系統', cost: 15000, power: 45, limit: '中午/夏季高溫 (>33°C) 造成熱害損耗', effect: '抑制高溫熱害損耗，穩定產出' },
-      { id: 'dehumid',    name: '除濕機／排風系統',       cost: 12000, power: 40, limit: '梅雨/高濕度時易引發爛根減產', effect: '梅雨/高濕度時防止爛根減產' },
-      { id: 'led',        name: '全光譜 LED 植物生長燈',  cost: 14000, power: 45, limit: '夜晚與陰雨天生長速度大幅下降', effect: '夜間與陰雨天維持 100% 生長速度' },
-      { id: 'coldroom',   name: '商用冷藏庫 (25株)',      cost: 25000, power: 60, limit: '採收只能進臨時籃，鮮度光速衰減', effect: '解鎖 25 株冷藏保存 (可再花 $20,000 擴至 50 株)' },
-      { id: 'generator',  name: '備用發電機',             cost: 18000, power: 15, limit: '颱風停電導致全溫室設備停擺', effect: '防止颱風停電導致全溫室停擺' },
-      { id: 'solarTimer', name: '太陽能智慧定時控制器',   cost: 3500,  power: 0,  limit: '設備全額耗電', effect: '每日電費支出降低 15%' }
+      { id: 'pump',       name: '高壓霧化幫浦',         cost: 12000, power: 40, desc: '解鎖自動定時噴霧，減少缺水萎凋與省水 35%' },
+      { id: 'autoRefill', name: '自動補水閥',           cost: 4500,  power: 12, desc: '水位低於 25% 時自動補滿儲液桶' },
+      { id: 'ecMeter',    name: 'EC/pH 監測儀',         cost: 18000, power: 20, desc: '解除盲測，即時顯示 EC/pH（需定期校正）' },
+      { id: 'cooling',    name: '水簾降溫系統',         cost: 15000, power: 55, desc: '抑制夏季高溫熱浪對根系的熱休克損害' },
+      { id: 'dehumid',    name: '溫室除濕機',           cost: 12000, power: 45, desc: '降低梅雨與高濕度造成的腐霉病傳染率' },
+      { id: 'led',        name: '全光譜 LED 補光燈',    cost: 14000, power: 50, desc: '夜晚與陰雨天維持 100% 光合作用速度' },
+      { id: 'coldroom',   name: '商用冷藏庫',           cost: 25000, power: 65, desc: '解鎖 30 株低溫保鮮，搶攻颱風後 200-300% 暴利' },
+      { id: 'generator',  name: '備用柴油發電機',       cost: 18000, power: 15, desc: '颱風停電時自動接手供電（需補充柴油）' },
+      { id: 'solarTimer', name: '太陽能智慧定時控制器', cost: 6500,  power: 0,  desc: '優化負載排程，每日總電費降低 15%' }
+    ];
+
+    // 研發實驗室 6 大專案
+    const RD_PROJECTS = [
+      { id: 'heatSeed',   name: '抗熱／抗病馴化育種',     cost: 120000, days: 4, baseChance: 0.70, desc: '降低高溫與爛根對作物健康的扣減速率 30%' },
+      { id: 'varMist',    name: '節能變頻霧化參數',       cost: 90000,  days: 3, baseChance: 0.75, desc: '降低幫浦用電 25%，協助壓低夏月電價級距' },
+      { id: 'customMix',  name: '客製化高良率營養液配方', cost: 150000, days: 5, baseChance: 0.65, desc: '採收售價額外提升 +18%' },
+      { id: 'wasteRecyc', name: '廢液淨化與循環回收系統', cost: 200000, days: 5, baseChance: 0.60, desc: '廢液累積速率減半，大幅降低環保罰款風險' },
+      { id: 'bioCulture', name: '生物防治菌種自行培養',   cost: 110000, days: 4, baseChance: 0.72, desc: '大幅降低病蟲害感染機率' },
+      { id: 'autoCal',    name: '感測器自動飄移校正演算法', cost: 80000, days: 3, baseChance: 0.80, desc: 'EC/pH 探棒飄移速度降低 60%' }
     ];
 
     // =========================================================================
-    // 3. 遊戲狀態（TRUE ZERO-START）
+    // 2. 遊戲狀態
     // =========================================================================
-    const SAVE_KEY = 'aeroponics_v5_hardcore_120k';
-
     function defaultState() {
       const equip = {};
       EQUIP_LIST.forEach(e => { equip[e.id] = false; });
+      const rd = {};
+      RD_PROJECTS.forEach(p => { rd[p.id] = { done: false, active: false, daysLeft: 0, attempts: 0 }; });
+
       return {
-        cash: 120000,
+        cash: START_CASH,
+        loan: 0,
+        day: 1,
+        seasonIdx: 0,
+        phaseIdx: 0,
+        phaseTimer: 20,
+        weatherId: 'sunny',
+        blackout: false,
         water: 4.5,
         maxWater: 5.0,
+        wastePct: 0,
         ec: 1.6,
-        ph: 6.1,
-        seasonIdx: 0,
-        day: 1,
-        phaseIdx: 0,
-        phaseTimer: 30,
-        weatherId: 'sunny',
-        forecast: ['cloudy', 'rain', 'sunny'],
+        ph: 6.0,
+        sensorDrift: 0,
+        nozzleHealth: 100,
+        fuel: 0,
+        laborLeft: 8.0,
+        workers: 0,
+        seedMult: 1.0,
+        fertMult: 1.0,
         marketMult: 1.0,
-        selectedSeed: 'kongxin',
-        activeMix: 'std',
+        selectedSeed: 'lettuce',
         rootView: false,
-        blackout: false,
-        coldExpanded: false,
         slots: Array.from({ length: 25 }, (_, i) => ({
-          unlocked: i < 4, cropId: null, progress: 0, health: 100, moisture: 82
+          unlocked: i < 4,
+          cropId: null,
+          progress: 0,
+          health: 100,
+          moisture: 85,
+          infected: false,
+          withdrawalDays: 0
         })),
         storage: [],
+        receivables: [],
         equip,
-        stats: {
-          revenue: 0, costSeeds: 0, costEquip: 0, costExpand: 0, costBills: 0, costWater: 0, spoiled: 0
-        }
+        rd,
+        stats: { revenue: 0, expenses: 0, electricity: 0 }
       };
     }
 
     let state = defaultState();
-    let uid = 1;
     let gameSpeed = 1;
     let isHoldingMist = false;
     let mistPsi = 0;
@@ -662,139 +626,127 @@
           const parsed = JSON.parse(raw);
           state = Object.assign(defaultState(), parsed);
           state.equip = Object.assign(defaultState().equip, parsed.equip || {});
+          state.rd = Object.assign(defaultState().rd, parsed.rd || {});
         }
-      } catch (e) { state = defaultState(); }
-      recalcMarket();
+      } catch (e) {
+        state = defaultState();
+      }
     }
 
     function saveGame() {
       try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
     }
 
-    function getCrop(id) { return CROPS.find(c => c.id === id) || CROPS[0]; }
-    function getOwnedEquipCount() { return EQUIP_LIST.filter(e => state.equip[e.id]).length; }
-    function getColdCap() { return !state.equip.coldroom ? 0 : (state.coldExpanded ? 50 : 25); }
-
-    function calcDailyBill() {
-      let bill = 150;
-      EQUIP_LIST.forEach(e => { if (state.equip[e.id]) bill += e.power; });
-      if (state.weatherId === 'heatwave' || state.weatherId === 'rain') bill += 55;
-      if (state.weatherId === 'typhoon') bill += 80;
-      if (state.equip.solarTimer) bill *= 0.85;
-      return Math.round(bill);
+    function resetGame() {
+      localStorage.removeItem(SAVE_KEY);
+      state = defaultState();
+      addLog(`已重置存檔，創業金恢復 $${START_CASH.toLocaleString()} NTD，所有 9 大設備歸零。`, 'warn');
+      showToast(`已重置！資金 $${START_CASH.toLocaleString()}`);
+      renderAll();
     }
 
-    function recalcMarket() {
-      const w = WEATHERS[state.weatherId] || WEATHERS.sunny;
-      state.marketMult = w.mult;
+    function getCrop(id) { return CROPS.find(c => c.id === id) || CROPS[0]; }
+    function getColdCap() { return state.equip.coldroom ? 30 : 0; }
+    function getOwnedEquipCount() { return EQUIP_LIST.filter(e => state.equip[e.id]).length; }
+
+    function calcDailyElectric() {
+      const season = SEASONS[state.seasonIdx];
+      let kwh = 10;
+      EQUIP_LIST.forEach(e => { if (state.equip[e.id]) kwh += e.power * 0.4; });
+      if (state.rd.varMist.done) kwh *= 0.75;
+      if (state.equip.solarTimer) kwh *= 0.85;
+      let rate = season.summer ? 5.2 : 3.6;
+      let tier = season.summer ? '夏月' : '非夏月';
+      if (kwh > 90) { rate *= 1.65; tier += ' · 第 4 級距'; }
+      else if (kwh > 60) { rate *= 1.35; tier += ' · 第 3 級距'; }
+      else if (kwh > 35) { rate *= 1.15; tier += ' · 第 2 級距'; }
+      else { tier += ' · 第 1 級距'; }
+      return { bill: Math.round(kwh * rate * 10), tier };
+    }
+
+    function addLog(msg, kind = 'info') {
+      const box = document.getElementById('logBox');
+      const now = new Date();
+      const ts = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+      const row = document.createElement('div');
+      row.className = kind === 'bad' ? 'text-rose-700 font-semibold'
+                    : kind === 'warn' ? 'text-amber-700 font-semibold'
+                    : kind === 'good' ? 'text-emerald-700 font-semibold'
+                    : 'text-slate-700';
+      row.textContent = `[${ts}] ${msg}`;
+      box.prepend(row);
+      while (box.children.length > 90) box.removeChild(box.lastChild);
     }
 
     function showToast(msg, isErr = false) {
       const el = document.getElementById('toast');
       el.textContent = msg;
-      el.style.background = isErr ? '#b91c1c' : '#047857';
+      el.style.background = isErr ? '#e11d48' : '#059669';
       el.classList.add('show');
       clearTimeout(el._t);
-      el._t = setTimeout(() => el.classList.remove('show'), 2500);
+      el._t = setTimeout(() => el.classList.remove('show'), 2400);
     }
 
-    function addLog(msg, kind = 'info') {
-      const box = document.getElementById('logBox');
-      const d = new Date();
-      const ts = `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')}`;
-      const row = document.createElement('div');
-      row.style.color = kind === 'bad' ? '#fca5a5' : kind === 'warn' ? '#fde68a' : kind === 'good' ? '#6ee7b7' : '#a7f3d0';
-      row.textContent = `[${ts}] ${msg}`;
-      box.prepend(row);
-      while (box.children.length > 80) box.removeChild(box.lastChild);
-    }
-
-    function switchTab(tab) {
-      document.querySelectorAll('.top-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    function switchTab(tabId) {
+      document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
-      const target = document.getElementById(`tab-${tab}`);
+      const target = document.getElementById(`tab-${tabId}`);
       if (target) target.classList.remove('hidden');
     }
 
-    // 4 階段 SVG + 根系檢視
-    function drawBedSVG(crop, progress, health, isRoot) {
-      if (isRoot) {
-        const rot = health < 65;
-        const col = rot ? '#92400e' : '#f8fafc';
-        const tip = rot ? '#451a03' : '#94a3b8';
-        return `<svg viewBox="0 0 80 56" width="58" height="40">
-          <rect x="28" y="4" width="24" height="6" rx="2" fill="#475569"/>
-          <path d="M36 10 C30 22 24 32 19 46" stroke="${col}" stroke-width="2.4" fill="none"/>
-          <path d="M40 10 C38 26 39 36 38 50" stroke="${col}" stroke-width="2.8" fill="none"/>
-          <path d="M44 10 C50 22 56 32 61 45" stroke="${col}" stroke-width="2.4" fill="none"/>
-          <path d="M37 22 L28 32 M43 24 L52 34 M40 30 L32 42" stroke="${tip}" stroke-width="1.4"/>
-          <text x="40" y="54" font-size="8" text-anchor="middle" fill="${rot ? '#fb923c' : '#6ee7b7'}" font-weight="bold">${rot ? '褐化爛根' : '雪白健康'}</text>
-        </svg>`;
+    function spendLabor(hours) {
+      if (state.laborLeft < hours) {
+        showToast(`今日工時不足（需 ${hours}h，剩 ${state.laborLeft.toFixed(1)}h）`, true);
+        return false;
       }
-      const wilted = health < 55;
-      const col = wilted ? '#ca8a04' : crop.color;
-      if (progress < 25) {
-        return `<svg viewBox="0 0 80 56" width="46" height="34">
-          <circle cx="40" cy="38" r="5" fill="#78350f"/>
-          <path d="M40 36 L40 24" stroke="${col}" stroke-width="3" stroke-linecap="round"/>
-        </svg>`;
-      }
-      if (progress < 60) {
-        return `<svg viewBox="0 0 80 56" width="50" height="36">
-          <path d="M40 48 L40 32" stroke="#14532d" stroke-width="3"/>
-          <path d="M40 34 C29 33 25 24 31 20 C36 20 39 28 40 34 Z" fill="${col}" stroke="#14532d" stroke-width="1.4"/>
-          <path d="M40 34 C51 33 55 24 49 20 C44 20 41 28 40 34 Z" fill="${col}" stroke="#14532d" stroke-width="1.4"/>
-        </svg>`;
-      }
-      const scale = progress >= 100 ? 1.0 : 0.82;
-      return `<svg viewBox="0 0 80 56" width="56" height="40" style="transform:scale(${scale});transform-origin:bottom center;">
-        <ellipse cx="40" cy="49" rx="18" ry="4" fill="rgba(0,0,0,0.35)"/>
-        <path d="M40 48 L40 20" stroke="#14532d" stroke-width="3.2" stroke-linecap="round"/>
-        <path d="M40 39 C20 39 12 24 19 13 C32 15 38 26 40 39 Z" fill="${col}" stroke="#14532d" stroke-width="1.6"/>
-        <path d="M40 39 C60 39 68 24 61 13 C48 15 42 26 40 39 Z" fill="${col}" stroke="#14532d" stroke-width="1.6"/>
-        <path d="M40 30 C31 18 34 8 40 6 C46 8 49 18 40 30 Z" fill="${wilted ? '#eab308' : '#86efac'}" stroke="#14532d" stroke-width="1.6"/>
-      </svg>`;
+      state.laborLeft -= hours;
+      return true;
     }
 
     // =========================================================================
-    // 4. 互動邏輯：擴建、種植、採收、設備購買、六大通路
+    // 3. 玩家互動操作
     // =========================================================================
-    function handleTileClick(i) {
-      const slot = state.slots[i];
+    function handleTileClick(idx) {
+      const slot = state.slots[idx];
       if (!slot.unlocked) {
-        const cost = SLOT_COSTS[i];
-        if (state.cash < cost) return showToast(`資金不足！擴建 #${i+1} 需 $${cost.toLocaleString()}`, true);
-        state.cash -= cost; state.stats.costExpand += cost; slot.unlocked = true;
-        playSFX('cash');
-        addLog(`擴建完成：栽培床 #${i+1}（-$${cost.toLocaleString()}）`, 'good');
+        const cost = SLOT_COSTS[idx];
+        if (state.cash < cost) return showToast(`資金不足！擴建需 $${cost.toLocaleString()}`, true);
+        state.cash -= cost; state.stats.expenses += cost;
+        slot.unlocked = true;
+        addLog(`擴建栽培床 #${idx + 1}（-$${cost.toLocaleString()}）`, 'good');
         renderAll(); saveGame();
         return;
       }
       if (!slot.cropId) {
+        if (!spendLabor(0.4)) return;
         const c = getCrop(state.selectedSeed);
-        const mix = MIX_TYPES[state.activeMix];
-        const total = c.seedCost + mix.cost;
-        if (state.cash < total) return showToast(`資金不足！需 $${total}`, true);
-        state.cash -= total; state.stats.costSeeds += total;
-        slot.cropId = c.id; slot.progress = 0; slot.health = 100; slot.moisture = 85;
-        playSFX('click');
-        addLog(`槽位 #${i+1} 播種 ${c.name}（-$${total}）`);
+        const cost = Math.round(c.seedCost * state.seedMult);
+        if (state.cash < cost) return showToast(`資金不足！需 $${cost}`, true);
+        state.cash -= cost; state.stats.expenses += cost;
+        slot.cropId = c.id; slot.progress = 0; slot.health = 100; slot.moisture = 88;
+        slot.infected = false; slot.withdrawalDays = 0;
+        addLog(`栽培床 #${idx + 1} 播種 ${c.name}（-$${cost}）`);
         renderAll(); saveGame();
         return;
       }
       if (slot.progress >= 100) {
+        if (!spendLabor(0.5)) return;
         const c = getCrop(slot.cropId);
-        const grade = slot.health >= 90 ? 'A+' : slot.health >= 75 ? 'A' : 'B';
-        const cap = getColdCap();
-        const isCold = cap > 0 && state.storage.length < cap;
-        state.storage.push({ uid: 'it_' + (uid++), cropId: c.id, grade, freshness: 100, isCold });
-        playSFX('cash');
-        addLog(`採收 ${c.name}（${grade}，${isCold ? '已入冷藏庫' : '進入臨時籃！鮮度光速衰減中'}）`, isCold ? 'good' : 'warn');
-        showToast(isCold ? `採收 ${c.name} 入冷藏庫` : `採收 ${c.name} 入臨時籃，請儘速出售！`);
-        slot.cropId = null; slot.progress = 0; slot.health = 100;
+        if (slot.withdrawalDays > 0 && Math.random() < 0.65) {
+          addLog(`🚨 藥檢不合格！#${idx + 1} ${c.name} 仍在停藥期（剩 ${slot.withdrawalDays} 天），整批銷毀並罰款 $15,000`, 'bad');
+          state.cash -= 15000; state.stats.expenses += 15000;
+          slot.cropId = null; slot.progress = 0; slot.infected = false; slot.withdrawalDays = 0;
+          renderAll(); saveGame();
+          return;
+        }
+        const grade = slot.health >= 88 ? 'A+' : slot.health >= 70 ? 'A' : 'B';
+        const isCold = state.storage.length < getColdCap();
+        state.storage.push({ id: Date.now() + Math.random(), cropId: c.id, grade, freshness: 100, isCold });
+        addLog(`採收 #${idx + 1} ${c.name}（${grade} 級，${isCold ? '已入冷藏庫' : '臨時籃保存'}）`, 'good');
+        slot.cropId = null; slot.progress = 0; slot.infected = false; slot.withdrawalDays = 0;
         renderAll(); saveGame();
       } else {
-        showToast(`#${i+1} 進度 ${Math.floor(slot.progress)}%｜健康 ${Math.floor(slot.health)}%`);
+        showToast(`#${idx + 1} ${getCrop(slot.cropId).name}｜進度 ${Math.floor(slot.progress)}%｜健康 ${Math.floor(slot.health)}%`);
       }
     }
 
@@ -802,367 +754,413 @@
       const eq = EQUIP_LIST.find(x => x.id === id);
       if (!eq || state.equip[id]) return;
       if (state.cash < eq.cost) return showToast(`資金不足！需 $${eq.cost.toLocaleString()}`, true);
-      state.cash -= eq.cost; state.stats.costEquip += eq.cost;
+      state.cash -= eq.cost; state.stats.expenses += eq.cost;
       state.equip[id] = true;
-      playSFX('cash');
-      addLog(`採購設備成功：${eq.name}（-$${eq.cost.toLocaleString()}）`, 'good');
-      showToast(`已安裝「${eq.name}」`);
+      addLog(`採購並安裝設備：${eq.name}（-$${eq.cost.toLocaleString()}）`, 'good');
+      showToast(`已安裝 ${eq.name}`);
       renderAll(); saveGame();
     }
 
-    function expandCold() {
-      if (!state.equip.coldroom || state.coldExpanded) return;
-      if (state.cash < 20000) return showToast('資金不足！擴充需 $20,000', true);
-      state.cash -= 20000; state.stats.costEquip += 20000;
-      state.coldExpanded = true;
-      playSFX('cash');
-      addLog('商用冷藏庫擴充至 50 株（-$20,000）', 'good');
-      showToast('冷藏庫容量已擴充至 50 株');
+    function applyTreatment(type) {
+      const infected = state.slots.filter(s => s.infected);
+      if (!infected.length) return showToast('目前沒有病蟲害感染格', true);
+      const cost = type === 'chem' ? 180 : 650;
+      if (state.cash < cost) return showToast(`資金不足 ($${cost})`, true);
+      if (!spendLabor(0.6)) return;
+      state.cash -= cost; state.stats.expenses += cost;
+      infected.forEach(s => {
+        s.infected = false;
+        s.health = Math.min(100, s.health + 15);
+        if (type === 'chem') s.withdrawalDays = 3;
+      });
+      addLog(type === 'chem'
+        ? `施用化學農藥（-$180），已清除病害但產生 3 天停藥期！`
+        : `施用生物防治資材（-$650），零殘留無停藥期。`, type === 'chem' ? 'warn' : 'good');
       renderAll(); saveGame();
     }
 
-    function getItemBaseVal(it) {
-      const c = getCrop(it.cropId);
-      const gm = it.grade === 'A+' ? 1.15 : it.grade === 'A' ? 1.0 : 0.85;
-      return Math.round(c.baseRev * gm);
-    }
-
-    function sellChannel(ch) {
-      if (!state.storage.length) return showToast('目前沒有待售庫存', true);
-      let gain = 0, label = '', sold = [];
-
-      if (ch === 'auction') {
-        sold = [...state.storage];
-        const swing = 0.9 + Math.random() * 0.2;
-        const rate = state.marketMult * swing;
-        gain = Math.round(sold.reduce((s, it) => s + getItemBaseVal(it) * rate, 0) * 0.92);
-        state.storage = [];
-        label = `果菜市場拍賣（${Math.round(rate*100)}%）`;
-      } else if (ch === 'coop') {
-        sold = [...state.storage];
-        gain = Math.round(sold.reduce((s, it) => s + getItemBaseVal(it) * 0.90, 0) * 0.95);
-        state.storage = [];
-        label = '農會共同運銷';
-      } else if (ch === 'broker') {
-        sold = [...state.storage];
-        gain = Math.round(sold.reduce((s, it) => s + getItemBaseVal(it) * 0.65, 0));
-        state.storage = [];
-        label = '盤商包園即時清倉';
-      } else if (ch === 'market') {
-        if (state.cash < 300) return showToast('攤位費不足 $300', true);
-        sold = [...state.storage];
-        state.cash -= 300; state.stats.costBills += 300;
-        gain = Math.round(sold.reduce((s, it) => {
-          const isPrem = ['basil', 'arugula', 'iceplant'].includes(it.cropId);
-          return s + getItemBaseVal(it) * (isPrem ? 1.55 : 1.20);
-        }, 0));
-        state.storage = [];
-        label = '小農市集直售（扣攤位費 $300）';
-      } else if (ch === 'restaurant') {
-        const qual = state.storage.filter(it => it.freshness >= 50 && (it.grade === 'A+' || it.grade === 'A'));
-        if (!qual.length) return showToast('無符合鮮度 ≥ 50% 之 A+/A 級品', true);
-        const rm = new Set(qual.map(x => x.uid));
-        state.storage = state.storage.filter(it => !rm.has(it.uid));
-        gain = Math.round(qual.reduce((s, it) => s + getItemBaseVal(it) * 1.35, 0));
-        label = `餐廳契作（${qual.length} 批）`;
-      } else if (ch === 'supermarket') {
-        const qual = state.storage.filter(it => it.freshness >= 60);
-        if (!qual.length) return showToast('無符合鮮度 ≥ 60% 之作物', true);
-        const rm = new Set(qual.map(x => x.uid));
-        state.storage = state.storage.filter(it => !rm.has(it.uid));
-        gain = Math.max(0, Math.round(qual.reduce((s, it) => s + getItemBaseVal(it) * 1.25, 0) - 150));
-        label = `超市直供（${qual.length} 批，扣物流費 $150）`;
+    function sellAll(mode) {
+      if (!state.storage.length) return showToast('沒有可出售的庫存', true);
+      let gross = 0;
+      state.storage.forEach(it => {
+        const c = getCrop(it.cropId);
+        const gm = it.grade === 'A+' ? 1.15 : it.grade === 'A' ? 1.0 : 0.8;
+        const rdBonus = state.rd.customMix.done ? 1.18 : 1.0;
+        gross += c.baseRev * gm * rdBonus * state.marketMult;
+      });
+      if (mode === 'cod') {
+        const net = Math.round(gross * 0.72);
+        state.cash += net; state.stats.revenue += net;
+        addLog(`盤商現金收購（${state.storage.length} 批）：當日入帳 +$${net.toLocaleString()}`, 'good');
+      } else {
+        const net = Math.round(gross * 0.92);
+        const delay = 3 + Math.floor(Math.random() * 3);
+        state.receivables.push({ amount: net, daysLeft: delay, label: `拍賣批次 (${state.storage.length} 批)` });
+        addLog(`送果菜市場拍賣（扣 8% 運費紙箱）：+$${net.toLocaleString()} 將於 ${delay} 天後入帳`, 'warn');
       }
+      state.storage = [];
+      renderAll(); saveGame();
+    }
 
-      state.cash += gain; state.stats.revenue += gain;
-      playSFX('cash');
-      addLog(`出貨「${label}」：實得 +$${gain.toLocaleString()}`, 'good');
-      showToast(`${label}：+$${gain.toLocaleString()}`);
+    function takeLoan(amt) {
+      state.cash += amt;
+      state.loan += amt;
+      addLog(`申貸青農低利貸款 +$${amt.toLocaleString()}（目前總負債 $${state.loan.toLocaleString()}）`, 'warn');
+      renderAll(); saveGame();
+    }
+
+    function repayLoan(amt) {
+      const pay = Math.min(amt, state.loan);
+      if (pay <= 0) return showToast('目前無負債', true);
+      if (state.cash < pay) return showToast('可用資金不足', true);
+      state.cash -= pay; state.loan -= pay;
+      addLog(`償還青農貸款 -$${pay.toLocaleString()}`, 'good');
+      renderAll(); saveGame();
+    }
+
+    function startRD(id) {
+      const p = RD_PROJECTS.find(x => x.id === id);
+      const st = state.rd[id];
+      if (!p || st.done || st.active) return;
+      if (state.cash < p.cost) return showToast(`經費不足（需 $${p.cost.toLocaleString()}）`, true);
+      state.cash -= p.cost; state.stats.expenses += p.cost;
+      st.active = true; st.daysLeft = p.days;
+      addLog(`啟動研發專案「${p.name}」（-$${p.cost.toLocaleString()}，預計 ${p.days} 天）`, 'info');
       renderAll(); saveGame();
     }
 
     // =========================================================================
-    // 5. 模擬主迴圈
+    // 4. 模擬主迴圈
     // =========================================================================
-    function simStep() {
-      const season = SEASONS[state.seasonIdx];
-      const w = WEATHERS[state.weatherId] || WEATHERS.sunny;
-      const mix = MIX_TYPES[state.activeMix];
-
+    function simTick() {
       state.phaseTimer -= 1;
       if (state.phaseTimer <= 0) {
-        state.phaseTimer = 30;
+        state.phaseTimer = 20;
         state.phaseIdx += 1;
         if (state.phaseIdx >= PHASES.length) {
-          state.phaseIdx = 0;
-          state.day += 1;
-          const bill = calcDailyBill();
-          state.cash -= bill; state.stats.costBills += bill;
-          addLog(`每日結算：電費/水費/維護費 -$${bill.toLocaleString()}`, 'warn');
-
-          if (state.day > 10) {
-            state.day = 1;
-            state.seasonIdx = (state.seasonIdx + 1) % SEASONS.length;
-            addLog(`換季：進入 ${SEASONS[state.seasonIdx].name}`, 'warn');
-          }
-          state.weatherId = state.forecast.shift() || 'sunny';
-          while (state.forecast.length < 3) {
-            state.forecast.push(season.pool[Math.floor(Math.random() * season.pool.length)]);
-          }
-          state.blackout = (state.weatherId === 'typhoon' && !state.equip.generator && Math.random() < 0.45);
-          if (state.blackout) {
-            playSFX('thunder');
-            addLog('⚡ 颱風停電警報！未購買備用發電機，全溫室設備暫停！', 'bad');
-          }
-          recalcMarket();
+          onNewDay();
         }
       }
 
-      const ov = document.getElementById('lightingOverlay');
-      ov.className = `${PHASES[state.phaseIdx].cls} ${state.equip.led && !state.blackout ? 'led-on' : ''}`;
+      const activePlots = state.slots.filter(s => s.unlocked && s.cropId).length;
+      const misting = isHoldingMist || (state.equip.pump && !state.blackout && state.water > 0.1 && state.nozzleHealth > 20);
+      state.water = Math.max(0, state.water - (0.012 + activePlots * 0.008) * (state.equip.pump ? 0.65 : 1.0));
+      state.wastePct = Math.min(100, state.wastePct + (state.rd.wasteRecyc.done ? 0.08 : 0.16));
 
-      const activeCnt = state.slots.filter(s => s.unlocked && s.cropId).length;
-      let drain = (0.015 + activeCnt * 0.008) * w.drain;
-      if (state.equip.pump) drain *= 0.6;
-      if (isHoldingMist) drain += 0.02;
-      state.water = Math.max(0, state.water - drain);
-
-      if (state.equip.autoRefill && !state.blackout && state.water < 1.0 && state.cash >= 20) {
-        state.water = state.maxWater; state.cash -= 20; state.stats.costWater += 20;
-        addLog('自動補水完成（-$20）');
+      if (state.equip.autoRefill && !state.blackout && state.water < 1.25 && state.cash >= 30) {
+        state.water = state.maxWater; state.cash -= 30; state.stats.expenses += 30;
       }
 
+      state.nozzleHealth = Math.max(10, state.nozzleHealth - (misting ? 0.08 : 0.01));
       if (state.equip.ecMeter && !state.blackout) {
-        state.ec += (1.6 - state.ec) * 0.15;
-        state.ph += (6.0 - state.ph) * 0.15;
-      } else {
-        state.ec = Math.min(3.2, state.ec + 0.008 + mix.ecMod * 0.005);
-        state.ph = Math.min(7.5, Math.max(4.6, state.ph + (Math.random() - 0.48) * 0.02));
+        state.sensorDrift += state.rd.autoCal.done ? 0.02 : 0.05;
       }
 
+      const season = SEASONS[state.seasonIdx];
       const phase = PHASES[state.phaseIdx];
+      const w = WEATHERS[state.weatherId] || WEATHERS.sunny;
       const temp = Math.round(season.baseTemp + phase.tMod + w.tMod);
-      const mistingNow = isHoldingMist || (state.equip.pump && !state.blackout);
 
       state.slots.forEach(s => {
         if (!s.unlocked || !s.cropId) return;
         const c = getCrop(s.cropId);
-        s.moisture = Math.max(15, Math.min(100, s.moisture + (mistingNow && state.water > 0.1 ? 3.5 : -1.8)));
+        s.moisture = Math.max(10, Math.min(100, s.moisture + (misting ? 3.2 : -1.5)));
         if (s.progress < 100) {
-          let lightMult = (phase.id === 'night' || state.weatherId === 'rain') ? (state.equip.led && !state.blackout ? 1.0 : 0.48) : 1.0;
-          let moistMult = s.moisture > 45 ? 1.0 : 0.45;
-          let rate = (100 / c.growSec) * mix.speed * lightMult * moistMult * (state.blackout ? 0.35 : 1.0);
-          s.progress = Math.min(100, s.progress + rate);
+          const lightMult = (phase.id === 'night' || state.weatherId === 'rain') ? (state.equip.led && !state.blackout ? 1.0 : 0.45) : 1.0;
+          const moistMult = s.moisture > 40 ? 1.0 : 0.4;
+          s.progress = Math.min(100, s.progress + (100 / c.growSec) * lightMult * moistMult * (state.blackout ? 0.3 : 1.0));
         }
         let dmg = 0;
-        if (s.moisture < 35) dmg += 0.7;
-        if (state.ec > 2.4) dmg += 0.45;
-        if (temp > 33 && !state.equip.cooling) dmg += 0.55;
-        if (state.weatherId === 'rain' && !state.equip.dehumid) dmg += 0.35;
-        if (dmg > 0) s.health = Math.max(20, s.health - dmg);
+        if (s.moisture < 30) dmg += 0.6;
+        if (temp > 33 && !state.equip.cooling) dmg += 0.5;
+        if (s.infected) dmg += 0.7;
+        if (state.rd.heatSeed.done) dmg *= 0.7;
+        if (dmg > 0) s.health = Math.max(10, s.health - dmg);
       });
 
-      // 鮮度衰減
       state.storage.forEach(it => {
-        it.freshness = Math.max(0, it.freshness - (it.isCold ? 12 : 55) / 120);
+        it.freshness = Math.max(0, it.freshness - (it.isCold ? 0.05 : 0.35));
       });
-      const before = state.storage.length;
       state.storage = state.storage.filter(it => it.freshness > 0);
-      if (state.storage.length < before) {
-        const diff = before - state.storage.length;
-        state.stats.spoiled += diff;
-        addLog(`🚨 ${diff} 批採收物腐壞報銷！`, 'bad');
-      }
 
       renderAll();
     }
 
+    function onNewDay() {
+      state.phaseIdx = 0;
+      state.day += 1;
+      state.laborLeft = 8.0 + state.workers * 8.0;
+
+      // 扣工讀生薪資
+      if (state.workers > 0) {
+        const wage = state.workers * 1600;
+        state.cash -= wage; state.stats.expenses += wage;
+        addLog(`支付工讀生薪資（${state.workers} 人）：-$${wage.toLocaleString()}`);
+      }
+
+      // 扣電費
+      const elec = calcDailyElectric();
+      state.cash -= elec.bill; state.stats.electricity += elec.bill; state.stats.expenses += elec.bill;
+      addLog(`每日電費結算（${elec.tier}）：-$${elec.bill.toLocaleString()}`, 'warn');
+
+      // 貸款日息
+      if (state.loan > 0) {
+        const interest = Math.round(state.loan * 0.00012);
+        state.cash -= interest; state.stats.expenses += interest;
+      }
+
+      // 應收帳款到期
+      state.receivables.forEach(r => { r.daysLeft -= 1; });
+      const due = state.receivables.filter(r => r.daysLeft <= 0);
+      due.forEach(r => {
+        state.cash += r.amount; state.stats.revenue += r.amount;
+        addLog(`應收帳款入帳：${r.label} +$${r.amount.toLocaleString()}`, 'good');
+      });
+      state.receivables = state.receivables.filter(r => r.daysLeft > 0);
+
+      // 換季與天氣
+      if (state.day % 10 === 1 && state.day > 1) {
+        state.seasonIdx = (state.seasonIdx + 1) % SEASONS.length;
+      }
+      const season = SEASONS[state.seasonIdx];
+      state.weatherId = season.pool[Math.floor(Math.random() * season.pool.length)];
+      state.marketMult = (WEATHERS[state.weatherId] || WEATHERS.sunny).mult;
+      state.seedMult = +(0.9 + Math.random() * 0.45).toFixed(2);
+      state.fertMult = +(0.9 + Math.random() * 0.4).toFixed(2);
+
+      // 颱風停電與柴油消耗
+      if (state.weatherId === 'typhoon') {
+        if (state.equip.generator && state.fuel >= 5) {
+          state.fuel -= 5; state.blackout = false;
+          addLog('🌀 颱風停電，備用發電機已自動啟動（消耗柴油 5L）。', 'warn');
+        } else {
+          state.blackout = true;
+          addLog('🚨 颱風停電！未安裝發電機或柴油不足，全溫室暫停供電。', 'bad');
+        }
+      } else {
+        state.blackout = false;
+      }
+
+      // 停藥期倒數 & 鄰格傳染
+      state.slots.forEach(s => { if (s.withdrawalDays > 0) s.withdrawalDays -= 1; });
+      const spreadChance = (state.equip.dehumid ? 0.15 : 0.35) * (state.rd.bioCulture.done ? 0.5 : 1.0);
+      const newly = [];
+      state.slots.forEach((s, i) => {
+        if (s.infected) {
+          [i - 1, i + 1, i - 5, i + 5].forEach(n => {
+            if (n >= 0 && n < 25 && state.slots[n].unlocked && state.slots[n].cropId && !state.slots[n].infected) {
+              if (Math.random() < spreadChance) newly.push(n);
+            }
+          });
+        }
+      });
+      newly.forEach(n => { state.slots[n].infected = true; });
+      if (Math.random() < (state.rd.bioCulture.done ? 0.08 : 0.18)) {
+        const cands = state.slots.map((s, i) => s.unlocked && s.cropId && !s.infected ? i : -1).filter(i => i >= 0);
+        if (cands.length) {
+          const pick = cands[Math.floor(Math.random() * cands.length)];
+          state.slots[pick].infected = true;
+          addLog(`🦠 栽培床 #${pick + 1} 發現腐霉病／蟲害，請儘速防治以免擴散！`, 'bad');
+        }
+      }
+
+      // 研發進度推進
+      RD_PROJECTS.forEach(p => {
+        const st = state.rd[p.id];
+        if (st.active) {
+          st.daysLeft -= 1;
+          if (st.daysLeft <= 0) {
+            st.active = false; st.attempts += 1;
+            const chance = Math.min(0.95, p.baseChance + (st.attempts - 1) * 0.12);
+            if (Math.random() < chance) {
+              st.done = true;
+              addLog(`🔬 研發成功：「${p.name}」已正式導入溫室！`, 'good');
+            } else {
+              addLog(`🔬 研發未達標：「${p.name}」本次測試失敗（下次成功率提高）`, 'warn');
+            }
+          }
+        }
+      });
+
+      if (state.wastePct >= 100) {
+        state.cash -= 20000; state.stats.expenses += 20000; state.wastePct = 40;
+        addLog('🚨 廢液超標遭環保局罰款 $20,000！請定期換液。', 'bad');
+      }
+    }
+
     // =========================================================================
-    // 6. UI 渲染
+    // 5. 畫面渲染
     // =========================================================================
     function renderAll() {
       const season = SEASONS[state.seasonIdx];
       const phase = PHASES[state.phaseIdx];
       const w = WEATHERS[state.weatherId] || WEATHERS.sunny;
+      const elec = calcDailyElectric();
       const temp = Math.round(season.baseTemp + phase.tMod + w.tMod);
       const hum = Math.min(98, phase.hum + (state.weatherId === 'rain' ? 12 : 0));
 
-      document.getElementById('seasonBadge').textContent = `${season.name} 第 ${state.day}/10 天`;
-      document.getElementById('timeBadge').textContent = phase.name;
-      document.getElementById('weatherBadge').textContent = `${w.icon} ${w.name}`;
-      document.getElementById('uiDayBill').textContent = `預估日結水電：$${calcDailyBill()}`;
-      document.getElementById('equipBadge').textContent = `${getOwnedEquipCount()} / 9 已購`;
-      document.getElementById('invBadge').textContent = state.storage.length;
+      document.getElementById('uiDate').textContent = `第 ${state.day} 天 · ${season.name}`;
+      document.getElementById('uiPhase').textContent = phase.name;
+      document.getElementById('uiWeather').textContent = `${w.icon} ${w.name}`;
+      document.getElementById('uiEstBill').textContent = `日結電費預估：$${elec.bill.toLocaleString()}`;
+      document.getElementById('uiElecTier').textContent = elec.tier;
 
-      document.getElementById('forecastItems').innerHTML = state.forecast.map((id, i) => {
-        const fw = WEATHERS[id] || WEATHERS.sunny;
-        return `<span class="px-2 py-0.5 rounded bg-slate-900 border border-slate-700">第+${i+1}天：${fw.icon} ${fw.name} (${fw.mult.toFixed(1)}x)</span>`;
-      }).join('');
+      const sky = document.getElementById('skyOverlay');
+      sky.className = `${phase.cls} ${state.equip.led && !state.blackout ? 'led-on' : ''}`;
 
-      const s = state.stats;
-      const totalCost = s.costSeeds + s.costEquip + s.costExpand + s.costBills + s.costWater;
-      const net = s.revenue - totalCost;
+      const appRoot = document.getElementById('appRoot');
+      appRoot.classList.toggle('typhoon-sway', state.weatherId === 'typhoon');
+      document.body.classList.toggle('blackout-border', state.blackout);
+
+      const banner = document.getElementById('alertBanner');
+      if (state.blackout || state.weatherId === 'typhoon') {
+        banner.classList.remove('hidden');
+        document.getElementById('alertBannerText').textContent = state.blackout
+          ? '🚨 停電警報！所有自動化設備停止運作，請確認備用發電機與柴油存量！'
+          : '🌪️ 颱風警報！批發市場菜價飆漲中，可搶收出貨或利用冷藏庫等待災後暴利！';
+      } else {
+        banner.classList.add('hidden');
+      }
+
       document.getElementById('uiCash').textContent = `$${state.cash.toLocaleString()}`;
-      document.getElementById('uiNet').textContent = `累計淨利：$${net.toLocaleString()}`;
-      document.getElementById('uiNet').className = `text-[10px] font-bold mt-0.5 ${net >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
-
+      document.getElementById('uiReceivable').textContent = `應收帳款：$${state.receivables.reduce((a,b)=>a+b.amount,0).toLocaleString()}`;
       document.getElementById('uiWater').textContent = `${state.water.toFixed(1)} / 5.0 L`;
       document.getElementById('uiWaterBar').style.width = `${(state.water / 5) * 100}%`;
-      document.getElementById('uiAutoRefillTag').textContent = state.equip.autoRefill ? '自動補水：已啟用' : '自動補水：未購買';
-      document.getElementById('uiAutoRefillTag').className = state.equip.autoRefill ? 'text-emerald-400' : 'text-amber-400';
+      document.getElementById('uiWasteTag').textContent = `廢液累積：${Math.round(state.wastePct)}%`;
 
-      document.getElementById('uiEcPh').textContent = state.equip.ecMeter ? `EC ${state.ec.toFixed(2)} / pH ${state.ph.toFixed(1)}` : '--- (未安裝感測器)';
-      document.getElementById('uiEcPh').className = `text-sm font-black mt-0.5 ${state.equip.ecMeter ? 'text-emerald-400' : 'text-amber-300'}`;
-      document.getElementById('uiEcPhHint').textContent = state.equip.ecMeter ? '感測器自動穩定調控中' : '購買監測儀以防肥傷爛根';
-
-      const cap = getColdCap();
-      document.getElementById('uiStorageKpi').textContent = cap > 0 ? `${state.storage.length} / ${cap} 株` : '0 / 0 株 (未購買)';
-      document.getElementById('uiStorageKpi').className = `text-sm font-black mt-0.5 ${cap > 0 ? 'text-cyan-300' : 'text-rose-400'}`;
-      document.getElementById('uiStorageHint').textContent = cap > 0 ? '低溫保存中 (-12%/天)' : '未購買：採收進入臨時籃';
-
+      document.getElementById('uiEcPh').textContent = state.equip.ecMeter
+        ? `EC ${(state.ec + state.sensorDrift * 0.1).toFixed(2)} / pH ${state.ph.toFixed(1)}`
+        : '盲測（未安裝監測儀）';
+      document.getElementById('uiNozzleTag').textContent = `噴嘴健康：${Math.round(state.nozzleHealth)}%`;
+      document.getElementById('uiLabor').textContent = `${state.laborLeft.toFixed(1)} / ${(8 + state.workers * 8).toFixed(1)} 小時`;
+      document.getElementById('uiWorkerTag').textContent = `工讀生：${state.workers} 人`;
       document.getElementById('uiClimate').textContent = `${temp}°C / ${hum}%`;
-      document.getElementById('uiSlotTimer').textContent = `倒數 ${state.phaseTimer}s 切換時段`;
-      document.getElementById('uiPumpMode').textContent = state.equip.pump ? '自動定時霧化模式 (已購買幫浦)' : '手動模式 (未購買高壓霧化幫浦)';
-      document.getElementById('uiPumpMode').className = `text-[11px] font-bold text-center px-2 py-1 rounded bg-slate-900 border ${state.equip.pump ? 'border-emerald-500/50 text-emerald-300' : 'border-slate-700 text-amber-300'}`;
+      document.getElementById('uiColdKpi').textContent = state.equip.coldroom
+        ? `冷藏庫：${state.storage.length} / 30 株`
+        : '冷藏庫：未購買';
+
+      document.getElementById('uiPumpStatus').textContent = state.equip.pump
+        ? (state.blackout ? '停電中（發電機未啟動）' : '自動定時霧化運作中')
+        : '手動模式（未購高壓霧化幫浦）';
 
       document.getElementById('uiMarketMult').textContent = `${state.marketMult.toFixed(2)}x`;
-      document.getElementById('uiAuctionMultText').textContent = `${state.marketMult.toFixed(2)}x`;
-
-      document.getElementById('miniMarketGrid').innerHTML = CROPS.map(c =>
-        `<div class="flex justify-between px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700">
-          <span>${c.icon} ${c.name}</span><span class="text-emerald-300">$${Math.round(c.baseRev * state.marketMult)}</span>
-        </div>`
-      ).join('');
+      document.getElementById('uiSeedMult').textContent = `${state.seedMult.toFixed(2)}x`;
+      document.getElementById('uiFertMult').textContent = `${state.fertMult.toFixed(2)}x`;
+      document.getElementById('uiFuel').textContent = `${state.fuel} L`;
+      document.getElementById('uiEquipCount').textContent = `${getOwnedEquipCount()}/9`;
+      document.getElementById('uiInvBadge').textContent = state.storage.length;
 
       // 種子工具列
-      const tb = document.getElementById('seedToolbar');
-      tb.innerHTML = CROPS.map(c => `
-        <div class="seed-card ${state.selectedSeed === c.id ? 'active' : ''}" data-seed="${c.id}">
-          <span>${c.icon}</span>
-          <div class="leading-tight">
-            <div class="text-[11px] font-black">${c.name}</div>
-            <div class="text-[9px] text-slate-400">$${c.seedCost}｜${c.tag}｜${c.unit}</div>
-          </div>
-        </div>
+      const sb = document.getElementById('seedBar');
+      sb.innerHTML = CROPS.map(c => `
+        <button class="btn-steel !py-1 !px-2.5 text-xs ${state.selectedSeed === c.id ? 'active' : ''}" onclick="state.selectedSeed='${c.id}';renderAll();">
+          ${c.icon} ${c.name} ($${Math.round(c.seedCost * state.seedMult)})
+        </button>
       `).join('');
-      tb.querySelectorAll('.seed-card').forEach(el => {
-        el.onclick = () => { state.selectedSeed = el.dataset.seed; renderAll(); };
-      });
 
-      const basketItems = state.storage.filter(it => !it.isCold).length;
-      document.getElementById('basketAlert').classList.toggle('hidden', basketItems === 0);
-      document.getElementById('basketCount').textContent = basketItems;
-
-      // 5x5 Grid
+      // 5x5 栽培床
       const fg = document.getElementById('farmGrid');
-      fg.classList.toggle('typhoon-sway', state.weatherId === 'typhoon');
-      const selCrop = getCrop(state.selectedSeed);
-      const holes = `<div class="bed-holes">${'<div class="hole-dot"></div>'.repeat(9)}</div>`;
-      fg.innerHTML = state.slots.map((slot, i) => {
-        if (!slot.unlocked) {
-          return `<div class="bed-tile bed-locked p-1.5" onclick="handleTileClick(${i})">
+      fg.innerHTML = state.slots.map((s, i) => {
+        if (!s.unlocked) {
+          return `<div class="bed-tile bed-locked" onclick="handleTileClick(${i})">
             <div class="text-lg">🔒</div>
-            <div class="text-[10px] font-black">#${i+1} 擴建槽位</div>
-            <div class="text-[10px] font-bold text-amber-300 bg-black/50 px-1.5 py-0.5 rounded mt-0.5">$${SLOT_COSTS[i].toLocaleString()}</div>
+            <div class="text-[11px] font-bold">#${i + 1} 擴建</div>
+            <div class="text-[10px] font-black text-amber-700">$${SLOT_COSTS[i].toLocaleString()}</div>
           </div>`;
         }
-        if (!slot.cropId) {
-          return `<div class="bed-tile bed-open p-1.5" onclick="handleTileClick(${i})">
-            <div class="text-[9px] font-black text-slate-400 relative z-10">#${i+1} 空床</div>
-            ${holes}
-            <div class="relative z-10 text-center">
-              <span class="px-2 py-0.5 rounded bg-slate-800 border border-slate-600 text-[9px] font-bold text-emerald-300">+ ${selCrop.name}</span>
-            </div>
+        if (!s.cropId) {
+          return `<div class="bed-tile bed-open" onclick="handleTileClick(${i})">
+            <div class="text-[10px] font-bold text-slate-400">#${i + 1} 空栽培床</div>
+            <div class="text-center text-xs font-bold text-emerald-700">+ 播種</div>
+            <div class="text-[10px] text-slate-400 text-center">耗時 0.4h</div>
           </div>`;
         }
-        const c = getCrop(slot.cropId);
-        const ready = slot.progress >= 100;
-        const grade = slot.health >= 90 ? 'A+' : slot.health >= 75 ? 'A' : 'B';
-        return `<div class="bed-tile ${state.rootView ? 'bed-root' : 'bed-open'} ${ready ? 'bed-ready' : ''} p-1.5" onclick="handleTileClick(${i})">
-          <div class="relative z-10 flex justify-between text-[9px] font-black">
-            <span class="bg-slate-950/80 px-1 rounded truncate">#${i+1} ${c.name}</span>
-            <span class="bg-slate-800 border border-slate-600 px-1 rounded ${grade === 'A+' ? 'text-emerald-300' : 'text-amber-300'}">${grade}</span>
+        const c = getCrop(s.cropId);
+        const ready = s.progress >= 100;
+        return `<div class="bed-tile ${state.rootView ? 'bed-root' : 'bed-open'} ${ready ? 'bed-ready' : ''} ${s.infected ? 'bed-infected' : ''}" onclick="handleTileClick(${i})">
+          <div class="flex justify-between items-center text-[10px] font-black">
+            <span>#${i + 1} ${c.icon} ${c.name}</span>
+            <span class="${s.infected ? 'text-rose-600' : 'text-emerald-700'}">${s.infected ? '病害' : Math.round(s.health) + '%'}</span>
           </div>
-          ${state.rootView ? '' : holes}
-          <div class="relative z-10 flex justify-center items-center flex-1">${drawBedSVG(c, slot.progress, slot.health, state.rootView)}</div>
-          <div class="relative z-10">
+          <div class="text-center py-1 text-xs font-bold ${state.rootView ? 'text-sky-800' : 'text-slate-700'}">
+            ${state.rootView ? (s.health < 65 ? '根系褐化受損' : '雪白健康氣根') : (s.withdrawalDays > 0 ? `停藥期剩 ${s.withdrawalDays} 天` : `水分 ${Math.round(s.moisture)}%`)}
+          </div>
+          <div>
             ${ready
-              ? `<div class="btn-primary text-center py-0.5 text-[10px]">採收 (${c.unit})</div>`
-              : `<div class="flex items-center gap-1">
-                  <div class="flex-1 h-1.5 rounded-full bg-slate-950 overflow-hidden">
-                    <div class="h-full bg-emerald-400" style="width:${slot.progress}%"></div>
-                  </div>
-                  <span class="text-[8px] font-black text-slate-300">${Math.round(slot.progress)}%</span>
-                </div>`
+              ? `<div class="btn-emerald text-center py-0.5 text-[10px]">點擊採收</div>`
+              : `<div class="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden"><div class="h-full bg-emerald-500" style="width:${s.progress}%"></div></div>
+                 <div class="text-[9px] text-right font-bold text-slate-500 mt-0.5">${Math.round(s.progress)}%</div>`
             }
           </div>
         </div>`;
       }).join('');
 
-      // Tab 2: Equipment Shop
+      // 設備採購列表
       document.getElementById('equipGrid').innerHTML = EQUIP_LIST.map(eq => {
         const owned = !!state.equip[eq.id];
-        return `<div class="p-3 rounded-lg bg-slate-900 border ${owned ? 'border-emerald-500/60' : 'border-slate-700'} flex flex-col justify-between gap-2">
-          <div class="space-y-1">
-            <div class="flex justify-between items-start gap-2">
-              <div class="font-black text-sm text-slate-100">${eq.name}</div>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0 ${owned ? 'bg-emerald-900 text-emerald-300' : 'bg-rose-950 text-rose-300'}">${owned ? '已購買' : '未購買'}</span>
+        return `<div class="p-3 rounded-xl border ${owned ? 'bg-emerald-50/70 border-emerald-300' : 'bg-white border-slate-200'} flex flex-col justify-between gap-2">
+          <div>
+            <div class="flex justify-between items-center">
+              <div class="font-black text-sm text-slate-800">${eq.name}</div>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${owned ? 'bg-emerald-200 text-emerald-900' : 'bg-slate-200 text-slate-700'}">${owned ? '已安裝' : '未購買'}</span>
             </div>
-            <div class="text-[11px] text-rose-300/90">限制：${eq.limit}</div>
-            <div class="text-[11px] text-emerald-300">效果：${eq.effect}</div>
-            <div class="text-[10px] text-slate-400">每日額外電費：+$${eq.power}</div>
+            <div class="text-xs text-slate-600 mt-1">${eq.desc}</div>
           </div>
-          <div class="flex flex-col gap-1.5">
-            <button class="${owned ? 'btn-steel' : 'btn-primary'} py-1.5 text-xs" ${owned ? 'disabled' : ''} onclick="buyEquip('${eq.id}')">
-              ${owned ? '已安裝運作中' : `購買 $${eq.cost.toLocaleString()}`}
-            </button>
-            ${eq.id === 'coldroom' && owned && !state.coldExpanded
-              ? `<button class="btn-steel py-1 text-[11px] border-cyan-500/50 text-cyan-300" onclick="expandCold()">擴充容量至 50 株 ($20,000)</button>`
-              : ''}
-          </div>
+          <button class="${owned ? 'btn-steel' : 'btn-emerald'} py-1.5 text-xs" ${owned ? 'disabled' : ''} onclick="buyEquip('${eq.id}')">
+            ${owned ? '運作中' : `購買 $${eq.cost.toLocaleString()}`}
+          </button>
         </div>`;
       }).join('');
 
-      // Tab 3: Storage List
+      // 產銷庫存
       document.getElementById('uiInvCount').textContent = state.storage.length;
-      document.getElementById('uiInvEst').textContent = `基準預估價值：$${state.storage.reduce((a,b) => a + getItemBaseVal(b), 0).toLocaleString()}`;
-      document.getElementById('storageList').innerHTML = state.storage.length ? state.storage.map(it => {
-        const c = getCrop(it.cropId);
-        return `<div class="p-2 rounded bg-slate-950 border ${it.isCold ? 'border-cyan-600/50' : 'border-rose-500/70'} text-[11px]">
-          <div class="flex justify-between font-black"><span>${c.icon} ${c.name}</span><span>${it.grade}</span></div>
-          <div class="text-[10px] ${it.isCold ? 'text-cyan-300' : 'text-rose-300'}">${it.isCold ? '❄️ 冷藏中' : '⚠️ 臨時籃 (急衰)'}｜鮮度 ${Math.floor(it.freshness)}%</div>
-        </div>`;
-      }).join('') : `<div class="col-span-full text-center text-xs text-slate-500 py-5">目前沒有待售庫存</div>`;
+      document.getElementById('uiInvValue').textContent = `基準預估：$${Math.round(state.storage.reduce((a,b) => a + getCrop(b.cropId).baseRev * state.marketMult, 0)).toLocaleString()}`;
+      document.getElementById('storageList').innerHTML = state.storage.length
+        ? state.storage.map(it => `<div class="p-2 rounded-lg bg-white border border-slate-200 text-[11px]">
+            <div class="flex justify-between font-black"><span>${getCrop(it.cropId).icon} ${getCrop(it.cropId).name}</span><span>${it.grade}</span></div>
+            <div class="text-[10px] text-slate-500">${it.isCold ? '❄️ 冷藏中' : '臨時籃'}｜鮮度 ${Math.round(it.freshness)}%</div>
+          </div>`).join('')
+        : `<div class="col-span-full text-center text-xs text-slate-400 py-4">目前沒有待售庫存</div>`;
 
-      // Tab 4: Finance
-      document.getElementById('financeCards').innerHTML = `
-        <div class="p-2.5 rounded-lg bg-slate-900 border border-emerald-500/50"><div class="text-[11px] text-slate-400">總銷售收入</div><div class="text-base font-black text-emerald-400">$${s.revenue.toLocaleString()}</div></div>
-        <div class="p-2.5 rounded-lg bg-slate-900 border border-amber-500/50"><div class="text-[11px] text-slate-400">設備資本支出</div><div class="text-base font-black text-amber-300">$${s.costEquip.toLocaleString()}</div></div>
-        <div class="p-2.5 rounded-lg bg-slate-900 border border-cyan-500/50"><div class="text-[11px] text-slate-400">每日水電維護</div><div class="text-base font-black text-cyan-300">$${s.costBills.toLocaleString()}</div></div>
-        <div class="p-2.5 rounded-lg bg-slate-900 border border-rose-500/50"><div class="text-[11px] text-slate-400">腐壞報銷</div><div class="text-base font-black text-rose-400">${s.spoiled} 批</div></div>
+      document.getElementById('arList').innerHTML = state.receivables.length
+        ? state.receivables.map(r => `<div class="flex justify-between py-1 border-b border-slate-200 last:border-0"><span>${r.label}</span><strong class="text-amber-700">$${r.amount.toLocaleString()}（${r.daysLeft} 天後入帳）</strong></div>`).join('')
+        : '目前無待入帳款項';
+
+      // 財務報表
+      document.getElementById('financeKpis').innerHTML = `
+        <div class="kpi-card"><div class="text-[11px] text-slate-500">累計營收</div><div class="text-base font-black text-emerald-700">$${state.stats.revenue.toLocaleString()}</div></div>
+        <div class="kpi-card"><div class="text-[11px] text-slate-500">累計支出</div><div class="text-base font-black text-rose-600">$${state.stats.expenses.toLocaleString()}</div></div>
+        <div class="kpi-card"><div class="text-[11px] text-slate-500">累計電費</div><div class="text-base font-black text-amber-700">$${state.stats.electricity.toLocaleString()}</div></div>
+        <div class="kpi-card"><div class="text-[11px] text-slate-500">貸款餘額</div><div class="text-base font-black text-slate-800">$${state.loan.toLocaleString()}</div></div>
       `;
-      const bars = [
-        ['種苗與營養液', s.costSeeds, '#10b981'],
-        ['設備採購資本', s.costEquip, '#f59e0b'],
-        ['栽培床擴建', s.costExpand, '#06b6d4'],
-        ['水電與維護費', s.costBills, '#ef4444']
-      ];
-      const maxV = Math.max(1000, ...bars.map(b => b[1]));
-      document.getElementById('financeBars').innerHTML = bars.map(([n, v, col]) => `
-        <div class="text-xs font-bold">
-          <div class="flex justify-between mb-0.5"><span class="text-slate-300">${n}</span><span>$${v.toLocaleString()}</span></div>
-          <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden"><div class="h-full" style="width:${(v/maxV)*100}%;background:${col};"></div></div>
-        </div>
-      `).join('');
+      document.getElementById('uiLoanStatus').textContent = `目前貸款餘額：$${state.loan.toLocaleString()}`;
+
+      // 研發實驗室
+      document.getElementById('rdGrid').innerHTML = RD_PROJECTS.map(p => {
+        const st = state.rd[p.id];
+        const chance = Math.min(95, Math.round((p.baseChance + st.attempts * 0.12) * 100));
+        return `<div class="p-3 rounded-xl border ${st.done ? 'bg-emerald-50 border-emerald-300' : 'bg-white border-slate-200'} flex flex-col justify-between gap-2">
+          <div>
+            <div class="flex justify-between items-center">
+              <div class="font-black text-sm text-slate-800">${p.name}</div>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-100 text-sky-800">${st.done ? '已完成' : st.active ? `剩 ${st.daysLeft} 天` : `成功率 ${chance}%`}</span>
+            </div>
+            <div class="text-xs text-slate-600 mt-1">${p.desc}</div>
+          </div>
+          <button class="${st.done || st.active ? 'btn-steel' : 'btn-emerald'} py-1.5 text-xs" ${st.done || st.active ? 'disabled' : ''} onclick="startRD('${p.id}')">
+            ${st.done ? '已套用效果' : st.active ? `研發測試中 (${st.daysLeft} 天)` : `投入研發 $${p.cost.toLocaleString()}`}
+          </button>
+        </div>`;
+      }).join('');
     }
 
     // =========================================================================
-    // 7. Canvas 物理霧化腔室 + 雨絲動畫
+    // 6. Canvas 物理霧化腔室與玻璃雨絲
     // =========================================================================
     const mistCanvas = document.getElementById('mistCanvas');
     const mCtx = mistCanvas.getContext('2d');
-    const wxCanvas = document.getElementById('weatherOverlay');
-    const wCtx = wxCanvas.getContext('2d');
+    const wCanvas = document.getElementById('weatherCanvas');
+    const wCtx = wCanvas.getContext('2d');
     const mistParts = [];
     const rainDrops = [];
 
@@ -1170,106 +1168,85 @@
       const r = mistCanvas.getBoundingClientRect();
       mistCanvas.width = Math.max(220, Math.floor(r.width));
       mistCanvas.height = Math.max(160, Math.floor(r.height));
-      wxCanvas.width = window.innerWidth;
-      wxCanvas.height = window.innerHeight;
+      wCanvas.width = window.innerWidth;
+      wCanvas.height = window.innerHeight;
     }
 
-    function animLoop() {
+    function animate() {
       const w = mistCanvas.width, h = mistCanvas.height;
       mCtx.clearRect(0, 0, w, h);
-      const activeMist = isHoldingMist || (state.equip.pump && !state.blackout && state.water > 0.1);
-      const targetPsi = isHoldingMist ? 42 : (state.equip.pump && !state.blackout ? 28 : 0);
-      mistPsi += (targetPsi - mistPsi) * 0.15 + (activeMist ? (Math.random() - 0.5) * 0.8 : 0);
-      document.getElementById('uiPsi').textContent = `${Math.max(0, Math.round(mistPsi))} psi`;
+      const misting = isHoldingMist || (state.equip.pump && !state.blackout && state.water > 0.1);
+      const targetPsi = isHoldingMist ? 45 : (state.equip.pump && !state.blackout ? 32 : 0);
+      mistPsi += (targetPsi - mistPsi) * 0.15;
+      document.getElementById('uiPsi').textContent = `${Math.round(mistPsi)} psi`;
 
-      const bx = w * 0.08, by = 18, bw = w * 0.74, bh = h - 34;
-      mCtx.fillStyle = 'rgba(15,23,42,0.75)'; mCtx.fillRect(bx, by, bw, bh);
-      mCtx.strokeStyle = '#64748b'; mCtx.lineWidth = 2; mCtx.strokeRect(bx, by, bw, bh);
+      // 水位高度
+      const levelH = (state.water / state.maxWater) * (h * 0.45);
+      mCtx.fillStyle = 'rgba(14, 165, 233, 0.25)';
+      mCtx.fillRect(0, h - levelH, w, levelH);
 
-      const gx = w - 28, gy = 30;
-      mCtx.beginPath(); mCtx.arc(gx, gy, 16, 0, Math.PI * 2);
-      mCtx.fillStyle = '#0f172a'; mCtx.fill(); mCtx.strokeStyle = '#94a3b8'; mCtx.lineWidth = 2; mCtx.stroke();
-      const ang = -Math.PI * 0.8 + (Math.max(0, mistPsi) / 45) * Math.PI * 1.6;
-      mCtx.beginPath(); mCtx.moveTo(gx, gy); mCtx.lineTo(gx + Math.cos(ang)*11, gy + Math.sin(ang)*11);
-      mCtx.strokeStyle = '#ef4444'; mCtx.lineWidth = 2; mCtx.stroke();
-
-      [0.28, 0.5, 0.72].forEach(p => {
-        const nx = bx + bw * p;
-        mCtx.fillStyle = '#94a3b8'; mCtx.fillRect(nx - 5, by, 10, 7);
-        if (activeMist && state.water > 0.1 && Math.random() < (isHoldingMist ? 0.95 : 0.6)) {
-          mistParts.push({ x: nx, y: by + 7, vx: (Math.random() - 0.5) * 2.8, vy: 2.2 + Math.random(), r: 2 + Math.random() * 4.5, a: 0.68 });
+      // 噴頭與氣根示意
+      [0.25, 0.5, 0.75].forEach(p => {
+        const nx = w * p;
+        mCtx.fillStyle = '#64748b';
+        mCtx.fillRect(nx - 6, 8, 12, 8);
+        if (misting && Math.random() < 0.75) {
+          mistParts.push({ x: nx, y: 16, vx: (Math.random() - 0.5) * 2.5, vy: 2 + Math.random(), r: 2 + Math.random() * 4, a: 0.7 });
         }
       });
 
       for (let i = mistParts.length - 1; i >= 0; i--) {
-        const d = mistParts[i]; d.x += d.vx; d.y += d.vy; d.r += 0.08; d.a -= 0.015;
-        if (d.a <= 0 || d.y > by + bh) { mistParts.splice(i, 1); continue; }
+        const d = mistParts[i];
+        d.x += d.vx; d.y += d.vy; d.r += 0.08; d.a -= 0.014;
+        if (d.a <= 0 || d.y > h) { mistParts.splice(i, 1); continue; }
         mCtx.beginPath(); mCtx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
-        mCtx.fillStyle = `rgba(186,230,253,${d.a.toFixed(2)})`; mCtx.fill();
+        mCtx.fillStyle = `rgba(56, 189, 248, ${d.a.toFixed(2)})`;
+        mCtx.fill();
       }
 
-      // Rain overlay
-      const W = wxCanvas.width, H = wxCanvas.height;
+      // 玻璃雨絲
+      const W = wCanvas.width, H = wCanvas.height;
       wCtx.clearRect(0, 0, W, H);
       if (state.weatherId === 'rain' || state.weatherId === 'typhoon' || state.weatherId === 'typhoon_pre') {
-        const n = state.weatherId === 'typhoon' ? 8 : 3;
-        for (let i = 0; i < n; i++) rainDrops.push({ x: Math.random() * (W + 160), y: -20, len: state.weatherId === 'typhoon' ? 28 : 18, vx: state.weatherId === 'typhoon' ? -8 : -2.5, vy: state.weatherId === 'typhoon' ? 16 : 11 });
+        const cnt = state.weatherId === 'typhoon' ? 7 : 3;
+        for (let i = 0; i < cnt; i++) {
+          rainDrops.push({ x: Math.random() * (W + 140), y: -20, len: 22, vx: state.weatherId === 'typhoon' ? -7 : -2, vy: 14 });
+        }
       }
-      wCtx.strokeStyle = 'rgba(125,211,252,0.36)'; wCtx.lineWidth = 1.4;
+      wCtx.strokeStyle = 'rgba(2, 132, 199, 0.25)';
+      wCtx.lineWidth = 1.4;
       for (let i = rainDrops.length - 1; i >= 0; i--) {
         const r = rainDrops[i];
-        wCtx.beginPath(); wCtx.moveTo(r.x, r.y); wCtx.lineTo(r.x + r.vx * 1.4, r.y + r.len); wCtx.stroke();
+        wCtx.beginPath(); wCtx.moveTo(r.x, r.y); wCtx.lineTo(r.x + r.vx * 1.2, r.y + r.len); wCtx.stroke();
         r.x += r.vx; r.y += r.vy;
         if (r.y > H + 20) rainDrops.splice(i, 1);
       }
-      requestAnimationFrame(animLoop);
+
+      requestAnimationFrame(animate);
     }
 
     // =========================================================================
-    // 8. 啟動與事件綁定
+    // 7. 啟動與事件綁定
     // =========================================================================
     window.onload = () => {
       loadGame();
       resizeCanvases();
       window.addEventListener('resize', resizeCanvases);
-      renderAll();
-      addLog('系統啟動：v5.0 終極災害真實版已上線。創業金 $120,000，所有 9 大設備皆為未購買狀態。', 'good');
 
-      document.querySelectorAll('.top-tab').forEach(btn => {
+      document.querySelectorAll('.nav-tab').forEach(btn => {
         btn.onclick = () => switchTab(btn.dataset.tab);
       });
 
-      document.querySelectorAll('.speed-btn').forEach(btn => {
+      document.querySelectorAll('.spd-btn').forEach(btn => {
         btn.onclick = () => {
           gameSpeed = Number(btn.dataset.spd);
-          document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('bg-emerald-600', 'text-white'));
+          document.querySelectorAll('.spd-btn').forEach(b => b.classList.remove('bg-emerald-600', 'text-white'));
           btn.classList.add('bg-emerald-600', 'text-white');
         };
       });
 
-      document.getElementById('btnMute').onclick = () => {
-        isMuted = !isMuted;
-        document.getElementById('btnMute').textContent = isMuted ? '🔇 音效：關' : '🔊 音效：開';
-      };
-
-      document.getElementById('btnToggleRoot').onclick = () => {
-        state.rootView = !state.rootView;
-        document.getElementById('btnToggleRoot').textContent = state.rootView ? '👁 根系檢視：開' : '👁 根系檢視：關';
-        renderAll();
-      };
-
-      document.querySelectorAll('#mixPanel button').forEach(btn => {
-        btn.onclick = () => {
-          state.activeMix = btn.dataset.mix;
-          document.querySelectorAll('#mixPanel button').forEach(b => b.classList.remove('active'));
-          btn.classList.add('active');
-          document.getElementById('mixDesc').textContent = MIX_TYPES[state.activeMix].desc;
-          renderAll(); saveGame();
-        };
-      });
-
       const hb = document.getElementById('holdMistBtn');
-      const down = e => { e.preventDefault(); isHoldingMist = true; playSFX('mist'); };
+      const down = e => { e.preventDefault(); isHoldingMist = true; };
       const up = () => { isHoldingMist = false; };
       hb.addEventListener('mousedown', down);
       hb.addEventListener('touchstart', down, { passive: false });
@@ -1277,21 +1254,54 @@
       window.addEventListener('touchend', up);
 
       document.getElementById('btnRefill').onclick = () => {
-        if (state.cash < 20) return showToast('資金不足 ($20)', true);
-        state.cash -= 20; state.stats.costWater += 20; state.water = state.maxWater;
-        playSFX('mist'); addLog('手動補滿儲液桶 (-$20)'); renderAll(); saveGame();
+        const cost = Math.round(180 * state.fertMult);
+        if (state.cash < cost) return showToast(`資金不足 ($${cost})`, true);
+        if (!spendLabor(0.4)) return;
+        state.cash -= cost; state.stats.expenses += cost;
+        state.water = state.maxWater; state.wastePct = 0;
+        addLog(`已完成補水與廢液更換（-$${cost}）`, 'good');
+        renderAll(); saveGame();
       };
 
-      document.getElementById('btnReset').onclick = () => {
-        localStorage.removeItem(SAVE_KEY);
-        state = defaultState();
-        addLog('已重置存檔，創業金恢復 $120,000，9 大設備歸零。', 'warn');
+      document.getElementById('btnCleanNozzle').onclick = () => {
+        if (!spendLabor(0.5)) return;
+        state.nozzleHealth = 100;
+        addLog('已拆洗全部高壓噴嘴，噴霧效率恢復 100%。', 'good');
+        renderAll(); saveGame();
+      };
+
+      document.getElementById('btnHireWorker').onclick = () => {
+        state.workers += 1;
+        state.laborLeft += 8.0;
+        addLog(`聘請工讀生 1 人（日薪 $1,600，今日工時 +8h）`, 'info');
+        renderAll(); saveGame();
+      };
+
+      document.getElementById('btnBuyFuel').onclick = () => {
+        if (state.cash < 320) return showToast('資金不足 ($320)', true);
+        state.cash -= 320; state.stats.expenses += 320; state.fuel += 10;
+        addLog('購買備用發電機柴油 +10L（-$320）');
+        renderAll(); saveGame();
+      };
+
+      document.getElementById('btnCalibrate').onclick = () => {
+        if (state.cash < 450) return showToast('資金不足 ($450)', true);
+        state.cash -= 450; state.stats.expenses += 450; state.sensorDrift = 0;
+        addLog('已完成 EC/pH 探棒校正液校正（-$450）', 'good');
+        renderAll(); saveGame();
+      };
+
+      document.getElementById('btnRootView').onclick = () => {
+        state.rootView = !state.rootView;
+        document.getElementById('btnRootView').textContent = state.rootView ? '👁 根系檢視：開' : '👁 根系檢視：關';
         renderAll();
       };
 
-      setInterval(() => { for (let i = 0; i < gameSpeed; i++) simStep(); }, 1000);
-      setInterval(saveGame, 5000);
-      animLoop();
+      addLog(`系統啟動：v5.0 終極災害真實版（雲林古坑明亮溫室版）。創業金 $${START_CASH.toLocaleString()} NTD，9 大設備皆為未購買狀態。`, 'good');
+      renderAll();
+      setInterval(() => { for (let i = 0; i < gameSpeed; i++) simTick(); }, 1000);
+      setInterval(saveGame, 6000);
+      animate();
     };
   </script>
 </body>
